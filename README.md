@@ -207,6 +207,4 @@ projeto:
 - Cálculo de SLA com feriados/fins de semana (`services/ticket/slaCalculator.ts`).
 - Políticas de RLS com usuários de cada papel (Solicitante não deve ver
   chamado de outro; Técnico não deve ver chamado de outra equipe).
-#   s e r v i c e m e p i  
- #   s e r v i c e m e p i  
- 
+#
