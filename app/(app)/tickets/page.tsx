@@ -1,0 +1,122 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { StatusBadge, PriorityBadge } from "@/components/Badges";
+import type { Ticket } from "@/types/domain";
+
+type TicketRow = Ticket & { categories: { name: string } | null };
+
+export default function TicketsPage() {
+  const [tickets, setTickets] = useState<TicketRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState("");
+  const [priority, setPriority] = useState("");
+  const [search, setSearch] = useState("");
+
+  async function load() {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (priority) params.set("priority", priority);
+    if (search) params.set("q", search);
+    const res = await fetch(`/api/tickets?${params.toString()}`);
+    const data = await res.json();
+    setTickets(data.tickets ?? []);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, priority]);
+
+  return (
+    <div>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="font-display text-2xl text-ink">Chamados</h1>
+        <Link href="/tickets/new" className="btn-primary">
+          Abrir chamado
+        </Link>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <input
+          className="input max-w-xs"
+          placeholder="Buscar por protocolo ou título"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && load()}
+        />
+        <select className="input max-w-[180px]" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Todos os status</option>
+          <option value="NOVO">Novo</option>
+          <option value="TRIAGEM">Triagem</option>
+          <option value="EM_ATENDIMENTO">Em atendimento</option>
+          <option value="AGUARDANDO_USUARIO">Aguardando usuário</option>
+          <option value="RESOLVIDO">Resolvido</option>
+          <option value="FECHADO">Fechado</option>
+          <option value="CANCELADO">Cancelado</option>
+        </select>
+        <select className="input max-w-[160px]" value={priority} onChange={(e) => setPriority(e.target.value)}>
+          <option value="">Todas as prioridades</option>
+          <option value="CRITICA">Crítica</option>
+          <option value="ALTA">Alta</option>
+          <option value="NORMAL">Normal</option>
+          <option value="BAIXA">Baixa</option>
+        </select>
+      </div>
+
+      <div className="card overflow-hidden !p-0">
+        <table className="w-full text-sm">
+          <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
+            <tr>
+              <th className="px-4 py-3">Protocolo</th>
+              <th className="px-4 py-3">Título</th>
+              <th className="px-4 py-3">Categoria</th>
+              <th className="px-4 py-3">Prioridade</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Criado em</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && (
+              <tr>
+                <td colSpan={6} className="px-4 py-6 text-center text-low">
+                  Carregando...
+                </td>
+              </tr>
+            )}
+            {!loading && tickets.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-4 py-6 text-center text-low">
+                  Nenhum chamado encontrado.
+                </td>
+              </tr>
+            )}
+            {tickets.map((t) => (
+              <tr key={t.id} className="border-b border-line last:border-0 hover:bg-paper">
+                <td className="px-4 py-3">
+                  <Link href={`/tickets/${t.id}`} className="font-mono text-accent">
+                    {t.protocol}
+                  </Link>
+                </td>
+                <td className="px-4 py-3">{t.title}</td>
+                <td className="px-4 py-3 text-low">{t.categories?.name ?? "-"}</td>
+                <td className="px-4 py-3">
+                  <PriorityBadge priority={t.priority} />
+                </td>
+                <td className="px-4 py-3">
+                  <StatusBadge status={t.status} />
+                </td>
+                <td className="px-4 py-3 text-low">
+                  {new Date(t.created_at).toLocaleDateString("pt-BR")}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,236 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { useParams } from "next/navigation";
+import { StatusBadge, PriorityBadge } from "@/components/Badges";
+import { ALLOWED_TRANSITIONS } from "@/services/ticket/stateMachine";
+import { STATUS_LABELS, type TicketStatus } from "@/types/domain";
+
+export default function TicketDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [data, setData] = useState<any>(null);
+  const [commentBody, setCommentBody] = useState("");
+  const [isInternal, setIsInternal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/tickets/${id}`);
+    if (res.ok) setData(await res.json());
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!data) return <p className="text-sm text-low">Carregando...</p>;
+
+  const { ticket, comments, history } = data;
+
+  async function changeStatus(status: TicketStatus) {
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/tickets/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const d = await res.json();
+      setError(typeof d.error === "string" ? d.error : "Não foi possível alterar o status.");
+      return;
+    }
+    load();
+  }
+
+  async function assumeTicket() {
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/tickets/${id}/assign`, { method: "POST" });
+    setBusy(false);
+    if (!res.ok) {
+      const d = await res.json();
+      setError(typeof d.error === "string" ? d.error : "Não foi possível assumir o chamado.");
+      return;
+    }
+    load();
+  }
+
+  async function submitComment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!commentBody.trim()) return;
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/tickets/${id}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: commentBody, is_internal: isInternal }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const d = await res.json();
+      setError(typeof d.error === "string" ? d.error : "Não foi possível comentar.");
+      return;
+    }
+    setCommentBody("");
+    load();
+  }
+
+  const nextStatuses: TicketStatus[] = ALLOWED_TRANSITIONS[ticket.status as TicketStatus] ?? [];
+
+  return (
+    <div className="grid max-w-5xl grid-cols-3 gap-6">
+      <div className="col-span-2 space-y-6">
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-sm text-low">{ticket.protocol}</span>
+            <div className="flex gap-2">
+              <PriorityBadge priority={ticket.priority} />
+              <StatusBadge status={ticket.status} />
+            </div>
+          </div>
+          <h1 className="mb-2 font-display text-xl text-ink">{ticket.title}</h1>
+          <p className="whitespace-pre-wrap text-sm text-ink">{ticket.description}</p>
+          <div className="mt-4 flex gap-4 text-xs text-low">
+            <span>Categoria: {ticket.categories?.name ?? "-"}</span>
+            {ticket.subcategories?.name && <span>Subcategoria: {ticket.subcategories.name}</span>}
+            {ticket.asset_tag && <span>Patrimônio: {ticket.asset_tag}</span>}
+          </div>
+        </div>
+
+        <div className="card">
+          <h2 className="mb-4 text-sm font-semibold text-ink">Comentários</h2>
+          <div className="mb-4 space-y-3">
+            {comments?.length === 0 && <p className="text-sm text-low">Sem comentários ainda.</p>}
+            {comments?.map((c: any) => (
+              <div
+                key={c.id}
+                className={`rounded-sm border p-3 text-sm ${
+                  c.is_internal ? "border-amber-200 bg-amber-50" : "border-line bg-paper"
+                }`}
+              >
+                <div className="mb-1 flex items-center justify-between text-xs text-low">
+                  <span className="font-medium text-ink">{c.profiles?.full_name ?? "Usuário"}</span>
+                  <span>
+                    {c.is_internal ? "Nota interna · " : ""}
+                    {new Date(c.created_at).toLocaleString("pt-BR")}
+                  </span>
+                </div>
+                <p className="whitespace-pre-wrap text-ink">{c.body}</p>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={submitComment} className="space-y-2">
+            <textarea
+              className="input"
+              rows={3}
+              placeholder="Escreva um comentário"
+              value={commentBody}
+              onChange={(e) => setCommentBody(e.target.value)}
+            />
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 text-xs text-low">
+                <input
+                  type="checkbox"
+                  checked={isInternal}
+                  onChange={(e) => setIsInternal(e.target.checked)}
+                />
+                Nota interna (não visível ao solicitante)
+              </label>
+              <button type="submit" disabled={busy} className="btn-secondary">
+                Comentar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div className="card">
+          <h2 className="mb-4 text-sm font-semibold text-ink">Histórico</h2>
+          <ul className="space-y-2 text-sm">
+            {history?.map((h: any) => (
+              <li key={h.id} className="flex justify-between border-b border-line pb-2 last:border-0">
+                <span className="text-ink">
+                  {describeHistory(h)} — <span className="text-low">{h.profiles?.full_name ?? "Sistema"}</span>
+                </span>
+                <span className="text-low">{new Date(h.created_at).toLocaleString("pt-BR")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div className="card">
+          <h2 className="mb-3 text-sm font-semibold text-ink">Ações</h2>
+
+          {error && <p className="mb-3 text-sm text-critical">{error}</p>}
+
+          {(ticket.status === "NOVO" || ticket.status === "TRIAGEM") && !ticket.assigned_to && (
+            <button onClick={assumeTicket} disabled={busy} className="btn-primary mb-2 w-full">
+              Assumir chamado
+            </button>
+          )}
+
+          {nextStatuses.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-medium uppercase text-low">Mudar status</p>
+              {nextStatuses.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => changeStatus(s)}
+                  disabled={busy}
+                  className="btn-secondary w-full justify-start"
+                >
+                  {STATUS_LABELS[s]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {ticket.ticket_sla?.[0] && (
+          <div className="card">
+            <h2 className="mb-3 text-sm font-semibold text-ink">SLA</h2>
+            <dl className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <dt className="text-low">Resposta até</dt>
+                <dd className="text-ink">
+                  {ticket.ticket_sla[0].response_due_at
+                    ? new Date(ticket.ticket_sla[0].response_due_at).toLocaleString("pt-BR")
+                    : "-"}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-low">Solução até</dt>
+                <dd className="text-ink">
+                  {ticket.ticket_sla[0].resolution_due_at
+                    ? new Date(ticket.ticket_sla[0].resolution_due_at).toLocaleString("pt-BR")
+                    : "-"}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-low">Vencido</dt>
+                <dd className={ticket.sla_breached ? "text-critical" : "text-ink"}>
+                  {ticket.sla_breached ? "Sim" : "Não"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function describeHistory(h: any) {
+  const map: Record<string, string> = {
+    created: "Chamado criado",
+    status_changed: `Status alterado de ${h.from_value ?? "-"} para ${h.to_value ?? "-"}`,
+    priority_changed: `Prioridade alterada de ${h.from_value ?? "-"} para ${h.to_value ?? "-"}`,
+    assigned: "Chamado atribuído",
+    comment_added: `Comentário adicionado (${h.to_value === "internal" ? "interno" : "público"})`,
+  };
+  return map[h.action] ?? h.action;
+}

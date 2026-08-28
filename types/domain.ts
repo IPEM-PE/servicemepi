@@ -1,0 +1,97 @@
+export type RoleName = "requester" | "technician" | "manager" | "admin";
+
+export type TicketStatus =
+  | "NOVO"
+  | "TRIAGEM"
+  | "EM_ATENDIMENTO"
+  | "AGUARDANDO_USUARIO"
+  | "RESOLVIDO"
+  | "FECHADO"
+  | "CANCELADO";
+
+export type TicketPriority = "CRITICA" | "ALTA" | "NORMAL" | "BAIXA";
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  email: string;
+  department_id: string | null;
+  is_active: boolean;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface Subcategory {
+  id: string;
+  category_id: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface Ticket {
+  id: string;
+  protocol: string;
+  title: string;
+  description: string;
+  category_id: string;
+  subcategory_id: string | null;
+  priority: TicketPriority;
+  status: TicketStatus;
+  requester_id: string;
+  assigned_to: string | null;
+  team_id: string | null;
+  asset_tag: string | null;
+  source: "web" | "slack";
+  sla_breached: boolean;
+  resolved_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketComment {
+  id: string;
+  ticket_id: string;
+  author_id: string;
+  body: string;
+  is_internal: boolean;
+  created_at: string;
+}
+
+export interface TicketHistoryEntry {
+  id: string;
+  ticket_id: string;
+  actor_id: string | null;
+  action: string;
+  from_value: string | null;
+  to_value: string | null;
+  created_at: string;
+}
+
+export interface SlaPolicy {
+  id: string;
+  priority: TicketPriority;
+  response_minutes: number;
+  resolution_minutes: number;
+}
+
+export const STATUS_LABELS: Record<TicketStatus, string> = {
+  NOVO: "Novo",
+  TRIAGEM: "Triagem",
+  EM_ATENDIMENTO: "Em atendimento",
+  AGUARDANDO_USUARIO: "Aguardando usuário",
+  RESOLVIDO: "Resolvido",
+  FECHADO: "Fechado",
+  CANCELADO: "Cancelado",
+};
+
+export const PRIORITY_LABELS: Record<TicketPriority, string> = {
+  CRITICA: "Crítica",
+  ALTA: "Alta",
+  NORMAL: "Normal",
+  BAIXA: "Baixa",
+};
