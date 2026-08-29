@@ -113,11 +113,20 @@ create table tickets (
   status text not null default 'NOVO' check (
     status in ('NOVO','TRIAGEM','EM_ATENDIMENTO','AGUARDANDO_USUARIO','RESOLVIDO','FECHADO','CANCELADO')
   ),
-  requester_id uuid not null references profiles (id),
+  -- Quem abriu o chamado NÃO tem conta no sistema (só Admin e Técnico têm
+  -- login) — o solicitante é identificado por nome/contato em texto livre,
+  -- preenchidos no formulário público. requester_id fica reservado para uma
+  -- eventual evolução futura (ex.: se um dia o solicitante passar a logar).
+  requester_id uuid references profiles (id),
+  requester_name text not null check (char_length(requester_name) between 2 and 120),
+  requester_contact text not null check (char_length(requester_contact) between 3 and 120),
+  -- técnico/admin que registrou o chamado em nome do solicitante (ex.: ligação
+  -- telefônica); nulo quando o chamado veio do formulário público.
+  created_by uuid references profiles (id),
   assigned_to uuid references profiles (id),
   team_id uuid references teams (id),
   asset_tag text,
-  source text not null default 'web' check (source in ('web','slack')),
+  source text not null default 'public' check (source in ('public','web','slack')),
   sla_breached boolean not null default false,
   resolved_at timestamptz,
   closed_at timestamptz,

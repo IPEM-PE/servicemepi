@@ -12,11 +12,13 @@ interface Category {
 export default function NewTicketPage() {
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [requesterName, setRequesterName] = useState("");
+  const [requesterContact, setRequesterContact] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
-  const [priority, setPriority] = useState<"NORMAL" | "ALTA">("NORMAL");
+  const [priority, setPriority] = useState<"CRITICA" | "ALTA" | "NORMAL" | "BAIXA">("NORMAL");
   const [assetTag, setAssetTag] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -38,6 +40,8 @@ export default function NewTicketPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        requester_name: requesterName,
+        requester_contact: requesterContact,
         title,
         description,
         category_id: categoryId,
@@ -61,9 +65,40 @@ export default function NewTicketPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="mb-6 font-display text-2xl text-ink">Abrir chamado</h1>
+      <h1 className="mb-1 font-display text-2xl text-ink">Registrar chamado</h1>
+      <p className="mb-6 text-sm text-low">
+        Use para registrar em nome de alguém (ex.: ligação telefônica). O solicitante em si não
+        tem conta — o autoatendimento fica em{" "}
+        <a href="/solicitar" target="_blank" className="text-accent underline">
+          /solicitar
+        </a>
+        .
+      </p>
 
       <form onSubmit={handleSubmit} className="card space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">Nome do solicitante</label>
+            <input
+              className="input"
+              required
+              minLength={2}
+              value={requesterName}
+              onChange={(e) => setRequesterName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">E-mail ou telefone</label>
+            <input
+              className="input"
+              required
+              minLength={3}
+              value={requesterContact}
+              onChange={(e) => setRequesterContact(e.target.value)}
+            />
+          </div>
+        </div>
+
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">Título</label>
           <input
@@ -122,12 +157,11 @@ export default function NewTicketPage() {
             Prioridade
           </label>
           <select className="input" value={priority} onChange={(e) => setPriority(e.target.value as any)}>
+            <option value="BAIXA">Baixa</option>
             <option value="NORMAL">Normal</option>
-            <option value="ALTA">Alta — impede meu trabalho, sem alternativa</option>
+            <option value="ALTA">Alta</option>
+            <option value="CRITICA">Crítica — indisponibilidade geral</option>
           </select>
-          <p className="mt-1 text-xs text-low">
-            Chamados críticos (indisponibilidade geral) são classificados pela equipe de TI na triagem.
-          </p>
         </div>
 
         <div>

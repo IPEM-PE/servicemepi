@@ -9,7 +9,7 @@ const schema = z.object({
   full_name: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(8),
-  role: z.enum(["requester", "technician", "manager", "admin"]),
+  role: z.enum(["technician", "admin"]),
 });
 
 export async function GET() {
@@ -64,13 +64,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: createError?.message ?? "Erro ao criar usuário." }, { status: 400 });
   }
 
-  // O trigger on_auth_user_created já cria o profile e atribui 'requester'.
-  // Se o papel solicitado for diferente, ajustamos aqui.
-  if (parsed.data.role !== "requester") {
-    const { data: roleRow } = await admin.from("roles").select("id").eq("name", parsed.data.role).single();
-    if (roleRow) {
-      await admin.from("user_roles").insert({ user_id: created.user.id, role_id: roleRow.id });
-    }
+  // O trigger on_auth_user_created só cria o profile — o papel (Técnico ou
+  // Admin) é sempre atribuído explicitamente aqui, nunca por padrão.
+  const { data: roleRow } = await admin.from("roles").select("id").eq("name", parsed.data.role).single();
+  if (roleRow) {
+    await admin.from("user_roles").insert({ user_id: created.user.id, role_id: roleRow.id });
   }
 
   await admin.from("admin_audit_log").insert({

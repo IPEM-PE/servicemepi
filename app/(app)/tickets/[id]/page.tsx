@@ -92,10 +92,14 @@ export default function TicketDetailPage() {
           </div>
           <h1 className="mb-2 font-display text-xl text-ink">{ticket.title}</h1>
           <p className="whitespace-pre-wrap text-sm text-ink">{ticket.description}</p>
-          <div className="mt-4 flex gap-4 text-xs text-low">
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-low">
             <span>Categoria: {ticket.categories?.name ?? "-"}</span>
             {ticket.subcategories?.name && <span>Subcategoria: {ticket.subcategories.name}</span>}
             {ticket.asset_tag && <span>Patrimônio: {ticket.asset_tag}</span>}
+          </div>
+          <div className="mt-2 rounded-sm bg-paper px-3 py-2 text-xs text-ink">
+            Solicitante: <span className="font-medium">{ticket.requester_name}</span> ·{" "}
+            {ticket.requester_contact}
           </div>
         </div>
 

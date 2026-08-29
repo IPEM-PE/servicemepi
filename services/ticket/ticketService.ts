@@ -4,48 +4,63 @@ import type { Ticket, TicketPriority, TicketStatus } from "@/types/domain";
 import { assertTransition } from "./stateMachine";
 import { addBusinessMinutes } from "./slaCalculator";
 
-export const createTicketSchema = z.object({
+// Base comum: quem abre o chamado (solicitante) não tem conta no sistema —
+// só é identificado por nome + contato em texto livre.
+const requesterFields = {
+  requester_name: z.string().min(2).max(120),
+  requester_contact: z.string().min(3).max(120), // e-mail ou telefone
+};
+
+// Formulário público (sem login): solicitante nunca escolhe CRÍTICA — só é
+// definida na triagem por um técnico/admin (seção 4.3 da especificação).
+export const createTicketPublicSchema = z.object({
+  ...requesterFields,
   title: z.string().min(5).max(120),
   description: z.string().min(10).max(2000),
   category_id: z.string().uuid(),
   subcategory_id: z.string().uuid().nullable().optional(),
   priority: z.enum(["ALTA", "NORMAL", "BAIXA"]).default("NORMAL"),
-  // CRÍTICA não pode ser escolhida pelo solicitante (seção 4.3) — só na triagem.
   asset_tag: z.string().max(120).nullable().optional(),
+});
+
+// Registro feito por um Técnico/Admin em nome de alguém (ex.: ligação
+// telefônica) — aqui a equipe já pode classificar como CRÍTICA direto.
+export const createTicketStaffSchema = createTicketPublicSchema.extend({
+  priority: z.enum(["CRITICA", "ALTA", "NORMAL", "BAIXA"]).default("NORMAL"),
 });
 
 export class DomainError extends Error {}
 
 /**
- * Cria um chamado. Usado tanto pela rota /api/tickets (Web) quanto,
- * futuramente, pelos handlers do Slack — nunca duplicar esta lógica.
+ * Cria um chamado. Usado tanto pelas rotas /api/public/tickets (formulário
+ * público) e /api/tickets (staff logado) quanto, futuramente, pelos
+ * handlers do Slack — nunca duplicar esta lógica.
  */
 export async function createTicket(
   supabase: SupabaseClient,
-  requesterId: string,
-  input: z.infer<typeof createTicketSchema>,
-  source: "web" | "slack" = "web"
+  input: z.infer<typeof createTicketStaffSchema>,
+  options: { createdBy: string | null; source: "public" | "web" | "slack" }
 ): Promise<Ticket> {
-  const parsed = createTicketSchema.parse(input);
-
   const { data: ticket, error } = await supabase
     .from("tickets")
     .insert({
-      title: parsed.title,
-      description: parsed.description,
-      category_id: parsed.category_id,
-      subcategory_id: parsed.subcategory_id ?? null,
-      priority: parsed.priority,
-      requester_id: requesterId,
-      asset_tag: parsed.asset_tag ?? null,
-      source,
+      title: input.title,
+      description: input.description,
+      category_id: input.category_id,
+      subcategory_id: input.subcategory_id ?? null,
+      priority: input.priority,
+      requester_name: input.requester_name,
+      requester_contact: input.requester_contact,
+      created_by: options.createdBy,
+      asset_tag: input.asset_tag ?? null,
+      source: options.source,
     })
     .select("*")
     .single();
 
   if (error) throw new DomainError(error.message);
 
-  await recordHistory(supabase, ticket.id, requesterId, "created", null, ticket.status);
+  await recordHistory(supabase, ticket.id, options.createdBy, "created", null, ticket.status);
   await initializeSla(supabase, ticket.id, ticket.priority as TicketPriority);
 
   return ticket as Ticket;

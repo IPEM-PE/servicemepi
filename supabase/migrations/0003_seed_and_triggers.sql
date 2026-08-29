@@ -1,15 +1,15 @@
 -- Service MEPI — trigger para criar profile automaticamente e dados iniciais
 
 -- Sempre que um usuário é criado no Supabase Auth, cria o profile
--- correspondente e atribui o papel 'requester' por padrão.
+-- correspondente. Só Admin e Técnico têm conta no Service MEPI — o papel é
+-- sempre atribuído explicitamente pelo Admin no momento da criação
+-- (ver app/api/users/route.ts), nunca por padrão automático aqui.
 create or replace function handle_new_auth_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare
-  requester_role_id uuid;
 begin
   insert into profiles (id, full_name, email)
   values (
@@ -18,12 +18,6 @@ begin
     new.email
   )
   on conflict (id) do nothing;
-
-  select id into requester_role_id from roles where name = 'requester';
-
-  insert into user_roles (user_id, role_id)
-  values (new.id, requester_role_id)
-  on conflict do nothing;
 
   return new;
 end;

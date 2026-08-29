@@ -1,4 +1,8 @@
+// 'requester' e 'manager' seguem existindo no schema para não bloquear uma
+// evolução futura, mas hoje só 'admin' e 'technician' têm conta no sistema —
+// o solicitante reporta pelo formulário público, sem login.
 export type RoleName = "requester" | "technician" | "manager" | "admin";
+export type StaffRoleName = "technician" | "admin";
 
 export type TicketStatus =
   | "NOVO"
@@ -41,11 +45,14 @@ export interface Ticket {
   subcategory_id: string | null;
   priority: TicketPriority;
   status: TicketStatus;
-  requester_id: string;
+  requester_id: string | null;
+  requester_name: string;
+  requester_contact: string;
+  created_by: string | null;
   assigned_to: string | null;
   team_id: string | null;
   asset_tag: string | null;
-  source: "web" | "slack";
+  source: "public" | "web" | "slack";
   sla_breached: boolean;
   resolved_at: string | null;
   closed_at: string | null;

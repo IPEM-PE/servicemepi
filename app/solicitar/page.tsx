@@ -1,0 +1,201 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+interface Category {
+  id: string;
+  name: string;
+  subcategories: { id: string; name: string }[];
+}
+
+export default function SolicitarPage() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [requesterName, setRequesterName] = useState("");
+  const [requesterContact, setRequesterContact] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [subcategoryId, setSubcategoryId] = useState("");
+  const [priority, setPriority] = useState<"NORMAL" | "ALTA">("NORMAL");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [protocol, setProtocol] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/categories")
+      .then((r) => r.json())
+      .then((d) => setCategories(d.categories ?? []));
+  }, []);
+
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    const res = await fetch("/api/public/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requester_name: requesterName,
+        requester_contact: requesterContact,
+        title,
+        description,
+        category_id: categoryId,
+        subcategory_id: subcategoryId || null,
+        priority,
+      }),
+    });
+
+    setLoading(false);
+
+    if (!res.ok) {
+      const data = await res.json();
+      setError(typeof data.error === "string" ? data.error : "Verifique os campos e tente novamente.");
+      return;
+    }
+
+    const data = await res.json();
+    setProtocol(data.protocol);
+  }
+
+  if (protocol) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper px-4">
+        <div className="card w-full max-w-md text-center">
+          <p className="mb-1 text-sm text-low">Chamado registrado</p>
+          <p className="mb-4 font-mono text-2xl text-ink">{protocol}</p>
+          <p className="text-sm text-low">
+            Guarde este protocolo. A equipe de TI vai analisar e entrar em contato pelo
+            e-mail/telefone informado.
+          </p>
+          <button className="btn-secondary mt-6" onClick={() => window.location.reload()}>
+            Abrir outro chamado
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-paper px-4 py-10">
+      <div className="mx-auto max-w-xl">
+        <div className="mb-6 text-center">
+          <p className="font-display text-2xl tracking-tight text-ink">Suporte de TI</p>
+          <p className="mt-1 text-sm text-low">
+            Descreva o problema abaixo. Você não precisa de login — a equipe entra em contato
+            pelo e-mail ou telefone informado.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="card space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">Seu nome</label>
+              <input
+                className="input"
+                required
+                minLength={2}
+                value={requesterName}
+                onChange={(e) => setRequesterName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">E-mail ou telefone</label>
+              <input
+                className="input"
+                required
+                minLength={3}
+                value={requesterContact}
+                onChange={(e) => setRequesterContact(e.target.value)}
+                placeholder="voce@orgao.gov.br"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">Título</label>
+            <input
+              className="input"
+              required
+              minLength={5}
+              maxLength={120}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Resumo curto do problema"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">Categoria</label>
+              <select
+                className="input"
+                required
+                value={categoryId}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  setSubcategoryId("");
+                }}
+              >
+                <option value="">Selecione</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">Subcategoria</label>
+              <select
+                className="input"
+                value={subcategoryId}
+                onChange={(e) => setSubcategoryId(e.target.value)}
+                disabled={!selectedCategory?.subcategories?.length}
+              >
+                <option value="">
+                  {selectedCategory?.subcategories?.length ? "Selecione" : "Não se aplica"}
+                </option>
+                {selectedCategory?.subcategories?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">Isso é urgente?</label>
+            <select className="input" value={priority} onChange={(e) => setPriority(e.target.value as any)}>
+              <option value="NORMAL">Não — há alternativa, dá para esperar</option>
+              <option value="ALTA">Sim — impede meu trabalho agora</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">Descrição</label>
+            <textarea
+              className="input"
+              required
+              minLength={10}
+              maxLength={2000}
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Descreva o problema, quando começou e o que já foi tentado"
+            />
+          </div>
+
+          {error && <p className="text-sm text-critical">{error}</p>}
+
+          <button type="submit" disabled={loading} className="btn-primary w-full">
+            {loading ? "Enviando..." : "Enviar chamado"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -17,7 +17,7 @@ const ITEMS: NavItem[] = [
   { href: "/categories", label: "Categorias", roles: ["admin"] },
   { href: "/users", label: "Usuários", roles: ["admin"] },
   { href: "/sla", label: "SLA", roles: ["admin"] },
-  { href: "/audit", label: "Auditoria", roles: ["admin", "manager"] },
+  { href: "/audit", label: "Auditoria", roles: ["admin"] },
 ];
 
 export function Sidebar({

@@ -1,4 +1,8 @@
 -- Service MEPI — Row Level Security
+-- Só Admin e Técnico têm conta no sistema. O solicitante não loga — ele é
+-- identificado por texto livre (requester_name/requester_contact) no
+-- próprio chamado, criado a partir do formulário público (sem RLS: essa
+-- rota usa a service_role no backend, ver app/api/public/tickets).
 
 -- =========================================================
 -- Funções auxiliares (security definer, reutilizadas nas políticas)
@@ -19,32 +23,14 @@ as $$
   );
 $$;
 
-create or replace function is_team_member(uid uuid, tid uuid)
+create or replace function is_staff(uid uuid)
 returns boolean
 language sql
 security definer
 set search_path = public
 stable
 as $$
-  select exists (
-    select 1 from team_members
-    where user_id = uid and team_id = tid
-  );
-$$;
-
-create or replace function same_department(uid uuid, other_user uuid)
-returns boolean
-language sql
-security definer
-set search_path = public
-stable
-as $$
-  select exists (
-    select 1
-    from profiles p1
-    join profiles p2 on p1.department_id = p2.department_id
-    where p1.id = uid and p2.id = other_user and p1.department_id is not null
-  );
+  select has_role(uid, 'admin') or has_role(uid, 'technician');
 $$;
 
 -- =========================================================
@@ -70,16 +56,11 @@ alter table notifications enable row level security;
 alter table admin_audit_log enable row level security;
 
 -- =========================================================
--- profiles
+-- profiles — só quem está logado (sempre staff) pode ver/editar
 -- =========================================================
 
 create policy profiles_select on profiles for select
-  using (
-    id = auth.uid()
-    or has_role(auth.uid(), 'admin')
-    or has_role(auth.uid(), 'manager')
-    or has_role(auth.uid(), 'technician')
-  );
+  using (id = auth.uid() or is_staff(auth.uid()));
 
 create policy profiles_update_self on profiles for update
   using (id = auth.uid())
@@ -90,47 +71,42 @@ create policy profiles_admin_all on profiles for all
   with check (has_role(auth.uid(), 'admin'));
 
 -- =========================================================
--- roles / user_roles (leitura ampla, escrita só admin)
+-- roles / user_roles
 -- =========================================================
 
-create policy roles_select_all on roles for select using (true);
+create policy roles_select_all on roles for select using (is_staff(auth.uid()));
 
 create policy user_roles_select on user_roles for select
-  using (
-    user_id = auth.uid()
-    or has_role(auth.uid(), 'admin')
-    or has_role(auth.uid(), 'manager')
-  );
+  using (user_id = auth.uid() or is_staff(auth.uid()));
 
 create policy user_roles_admin_write on user_roles for all
   using (has_role(auth.uid(), 'admin'))
   with check (has_role(auth.uid(), 'admin'));
 
 -- =========================================================
--- departments / teams / team_members
+-- departments / teams / team_members (não usados no MVP, mantidos para
+-- evolução futura — leitura restrita à equipe, escrita só Admin)
 -- =========================================================
 
-create policy departments_select_all on departments for select using (true);
+create policy departments_select on departments for select using (is_staff(auth.uid()));
 create policy departments_admin_write on departments for all
   using (has_role(auth.uid(), 'admin'))
   with check (has_role(auth.uid(), 'admin'));
 
-create policy teams_select_all on teams for select using (true);
-create policy teams_admin_write on teams for insert
-  with check (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager'));
-create policy teams_admin_update on teams for update
-  using (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager'))
-  with check (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager'));
-create policy teams_admin_delete on teams for delete
-  using (has_role(auth.uid(), 'admin'));
+create policy teams_select on teams for select using (is_staff(auth.uid()));
+create policy teams_admin_write on teams for all
+  using (has_role(auth.uid(), 'admin'))
+  with check (has_role(auth.uid(), 'admin'));
 
-create policy team_members_select on team_members for select using (true);
-create policy team_members_write on team_members for all
-  using (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager'))
-  with check (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager'));
+create policy team_members_select on team_members for select using (is_staff(auth.uid()));
+create policy team_members_admin_write on team_members for all
+  using (has_role(auth.uid(), 'admin'))
+  with check (has_role(auth.uid(), 'admin'));
 
 -- =========================================================
--- categories / subcategories (leitura ampla, escrita admin)
+-- categories / subcategories — leitura para a equipe, escrita só Admin.
+-- (O formulário público lê categorias com a anon key antes de logar —
+-- por isso a leitura também é liberada para usuários não autenticados.)
 -- =========================================================
 
 create policy categories_select_all on categories for select using (true);
@@ -144,171 +120,50 @@ create policy subcategories_admin_write on subcategories for all
   with check (has_role(auth.uid(), 'admin'));
 
 -- =========================================================
--- tickets
+-- tickets — só Admin/Técnico logados enxergam e alteram chamados.
+-- A criação a partir do formulário público NÃO passa por aqui: usa a
+-- service_role no backend (bypassa RLS), pois quem preenche o formulário
+-- não tem sessão autenticada. Esta política cobre apenas o uso dentro
+-- do painel (staff registrando/gerenciando chamados).
 -- =========================================================
 
--- SELECT: solicitante vê os próprios; técnico vê da equipe (via team_members);
--- gestor vê do(s) time(s) que gerencia (aqui simplificado: mesmo departamento
--- do solicitante/atendente); admin vê tudo.
 create policy tickets_select on tickets for select
-  using (
-    requester_id = auth.uid()
-    or assigned_to = auth.uid()
-    or has_role(auth.uid(), 'admin')
-    or (has_role(auth.uid(), 'technician') and team_id is not null and is_team_member(auth.uid(), team_id))
-    or (has_role(auth.uid(), 'manager') and (
-      team_id is null
-      or is_team_member(auth.uid(), team_id)
-      or same_department(auth.uid(), requester_id)
-    ))
-  );
+  using (is_staff(auth.uid()));
 
--- INSERT: qualquer usuário autenticado pode abrir chamado para si mesmo
 create policy tickets_insert on tickets for insert
-  with check (requester_id = auth.uid());
+  with check (is_staff(auth.uid()));
 
--- UPDATE: técnico/gestor/admin responsáveis podem alterar; solicitante
--- só pode fazer ações restritas (reabrir/cancelar) — refinar via API,
--- aqui a política permite update apenas a quem não é puramente solicitante,
--- exceto o próprio solicitante em seus chamados (para reabertura/cancelamento).
 create policy tickets_update on tickets for update
-  using (
-    has_role(auth.uid(), 'admin')
-    or (has_role(auth.uid(), 'manager') and (team_id is null or is_team_member(auth.uid(), team_id)))
-    or (has_role(auth.uid(), 'technician') and (assigned_to = auth.uid() or (team_id is not null and is_team_member(auth.uid(), team_id))))
-    or requester_id = auth.uid()
-  )
-  with check (
-    has_role(auth.uid(), 'admin')
-    or (has_role(auth.uid(), 'manager') and (team_id is null or is_team_member(auth.uid(), team_id)))
-    or (has_role(auth.uid(), 'technician') and (assigned_to = auth.uid() or (team_id is not null and is_team_member(auth.uid(), team_id))))
-    or requester_id = auth.uid()
-  );
+  using (is_staff(auth.uid()))
+  with check (is_staff(auth.uid()));
 
 -- =========================================================
--- ticket_comments — espelha visibilidade do ticket; nota interna nunca
--- aparece para o solicitante puro.
+-- ticket_comments / ticket_history / ticket_attachments / ticket_sla
+-- — visibilidade e escrita restritas à equipe (Admin/Técnico).
 -- =========================================================
 
-create policy comments_select on ticket_comments for select
-  using (
-    exists (
-      select 1 from tickets t
-      where t.id = ticket_comments.ticket_id
-      and (
-        t.assigned_to = auth.uid()
-        or has_role(auth.uid(), 'admin')
-        or (has_role(auth.uid(), 'technician') and t.team_id is not null and is_team_member(auth.uid(), t.team_id))
-        or (has_role(auth.uid(), 'manager') and (t.team_id is null or is_team_member(auth.uid(), t.team_id) or same_department(auth.uid(), t.requester_id)))
-        or (t.requester_id = auth.uid() and ticket_comments.is_internal = false)
-      )
-    )
-  );
-
+create policy comments_select on ticket_comments for select using (is_staff(auth.uid()));
 create policy comments_insert on ticket_comments for insert
-  with check (
-    author_id = auth.uid()
-    and exists (
-      select 1 from tickets t
-      where t.id = ticket_comments.ticket_id
-      and (
-        t.requester_id = auth.uid()
-        or t.assigned_to = auth.uid()
-        or has_role(auth.uid(), 'admin')
-        or (has_role(auth.uid(), 'technician') and t.team_id is not null and is_team_member(auth.uid(), t.team_id))
-        or (has_role(auth.uid(), 'manager') and (t.team_id is null or is_team_member(auth.uid(), t.team_id)))
-      )
-    )
-    -- solicitante nunca pode marcar comentário como interno
-    and (is_internal = false or has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager') or has_role(auth.uid(), 'technician'))
-  );
+  with check (author_id = auth.uid() and is_staff(auth.uid()));
 
--- =========================================================
--- ticket_history — leitura espelha o ticket; escrita só via service role
--- (a API sempre grava histórico com o cliente autenticado do usuário,
--- então liberamos insert para quem pode ver/alterar o ticket).
--- =========================================================
+create policy history_select on ticket_history for select using (is_staff(auth.uid()));
+create policy history_insert on ticket_history for insert with check (true);
 
-create policy history_select on ticket_history for select
-  using (
-    exists (
-      select 1 from tickets t
-      where t.id = ticket_history.ticket_id
-      and (
-        t.requester_id = auth.uid()
-        or t.assigned_to = auth.uid()
-        or has_role(auth.uid(), 'admin')
-        or (has_role(auth.uid(), 'technician') and t.team_id is not null and is_team_member(auth.uid(), t.team_id))
-        or (has_role(auth.uid(), 'manager') and (t.team_id is null or is_team_member(auth.uid(), t.team_id)))
-      )
-    )
-  );
-
-create policy history_insert on ticket_history for insert
-  with check (
-    exists (
-      select 1 from tickets t where t.id = ticket_history.ticket_id
-    )
-  );
-
--- =========================================================
--- ticket_attachments — mesma regra do ticket
--- =========================================================
-
-create policy attachments_select on ticket_attachments for select
-  using (
-    exists (
-      select 1 from tickets t
-      where t.id = ticket_attachments.ticket_id
-      and (
-        t.requester_id = auth.uid()
-        or t.assigned_to = auth.uid()
-        or has_role(auth.uid(), 'admin')
-        or (has_role(auth.uid(), 'technician') and t.team_id is not null and is_team_member(auth.uid(), t.team_id))
-        or (has_role(auth.uid(), 'manager') and (t.team_id is null or is_team_member(auth.uid(), t.team_id)))
-      )
-    )
-  );
-
+create policy attachments_select on ticket_attachments for select using (is_staff(auth.uid()));
 create policy attachments_insert on ticket_attachments for insert
-  with check (
-    uploaded_by = auth.uid()
-    and exists (
-      select 1 from tickets t
-      where t.id = ticket_attachments.ticket_id
-      and (t.requester_id = auth.uid() or t.assigned_to = auth.uid() or has_role(auth.uid(), 'admin'))
-    )
-  );
+  with check (is_staff(auth.uid()));
 
--- =========================================================
--- sla_policies (leitura ampla, escrita admin)
--- =========================================================
-
-create policy sla_policies_select on sla_policies for select using (true);
+create policy sla_policies_select on sla_policies for select using (is_staff(auth.uid()));
 create policy sla_policies_admin_write on sla_policies for all
   using (has_role(auth.uid(), 'admin'))
   with check (has_role(auth.uid(), 'admin'));
 
-create policy ticket_sla_select on ticket_sla for select
-  using (
-    exists (
-      select 1 from tickets t
-      where t.id = ticket_sla.ticket_id
-      and (
-        t.requester_id = auth.uid()
-        or t.assigned_to = auth.uid()
-        or has_role(auth.uid(), 'admin')
-        or (has_role(auth.uid(), 'technician') and t.team_id is not null and is_team_member(auth.uid(), t.team_id))
-        or (has_role(auth.uid(), 'manager') and (t.team_id is null or is_team_member(auth.uid(), t.team_id)))
-      )
-    )
-  );
-
+create policy ticket_sla_select on ticket_sla for select using (is_staff(auth.uid()));
 create policy ticket_sla_write on ticket_sla for all
-  using (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager') or has_role(auth.uid(), 'technician'))
-  with check (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager') or has_role(auth.uid(), 'technician'));
+  using (is_staff(auth.uid()))
+  with check (is_staff(auth.uid()));
 
-create policy business_calendar_select on business_calendar for select using (true);
+create policy business_calendar_select on business_calendar for select using (is_staff(auth.uid()));
 create policy business_calendar_admin_write on business_calendar for all
   using (has_role(auth.uid(), 'admin'))
   with check (has_role(auth.uid(), 'admin'));
@@ -324,17 +179,14 @@ create policy notifications_update_own on notifications for update
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
-create policy notifications_insert on notifications for insert
-  with check (true);
+create policy notifications_insert on notifications for insert with check (true);
 
 -- =========================================================
--- admin_audit_log — leitura só gestor/admin, escrita ampla (a API decide
--- quando gravar; RLS garante que só entradas coerentes com o ator sejam
--- inseridas por usuários comuns, mas na prática só admin grava).
+-- admin_audit_log
 -- =========================================================
 
 create policy audit_select on admin_audit_log for select
-  using (has_role(auth.uid(), 'admin') or has_role(auth.uid(), 'manager'));
+  using (has_role(auth.uid(), 'admin'));
 
 create policy audit_insert on admin_audit_log for insert
   with check (actor_id = auth.uid());

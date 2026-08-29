@@ -15,7 +15,7 @@ export default function UsersPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("requester");
+  const [role, setRole] = useState("technician");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,13 +47,17 @@ export default function UsersPage() {
     setFullName("");
     setEmail("");
     setPassword("");
-    setRole("requester");
+    setRole("technician");
     load();
   }
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-6 font-display text-2xl text-ink">Usuários</h1>
+      <h1 className="mb-1 font-display text-2xl text-ink">Usuários</h1>
+      <p className="mb-6 text-sm text-low">
+        Só Técnicos e Administradores têm conta. Solicitantes não logam — eles reportam problemas
+        pelo formulário público em <span className="font-mono">/solicitar</span>.
+      </p>
 
       <form onSubmit={handleSubmit} className="card mb-6 space-y-3">
         <p className="text-sm font-medium text-ink">Novo usuário</p>
@@ -83,9 +87,7 @@ export default function UsersPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="requester">Solicitante</option>
             <option value="technician">Técnico</option>
-            <option value="manager">Gestor</option>
             <option value="admin">Administrador</option>
           </select>
         </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createTicket, createTicketSchema, DomainError } from "@/services/ticket/ticketService";
+import { createTicket, createTicketStaffSchema, DomainError } from "@/services/ticket/ticketService";
 
 export async function GET(request: NextRequest) {
   const supabase = createClient();
@@ -41,13 +41,13 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
 
   const body = await request.json();
-  const parsed = createTicketSchema.safeParse(body);
+  const parsed = createTicketStaffSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   }
 
   try {
-    const ticket = await createTicket(supabase, user.id, parsed.data, "web");
+    const ticket = await createTicket(supabase, parsed.data, { createdBy: user.id, source: "web" });
     return NextResponse.json({ ticket }, { status: 201 });
   } catch (err) {
     const message = err instanceof DomainError ? err.message : "Erro ao criar chamado.";

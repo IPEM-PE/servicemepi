@@ -29,5 +29,5 @@ export function hasRole(roles: RoleName[], role: RoleName) {
 }
 
 export function isStaff(roles: RoleName[]) {
-  return roles.some((r) => r === "technician" || r === "manager" || r === "admin");
+  return roles.some((r) => r === "technician" || r === "admin");
 }

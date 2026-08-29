@@ -4,6 +4,14 @@ Service Desk interno de TI. Esta versão implementa o MVP da especificação
 **sem** o canal Slack: abertura e gestão de chamados 100% pela Web, com
 Next.js + Supabase (Postgres, Auth, Storage) e Row Level Security.
 
+**Importante — quem tem conta no sistema:** só **Admin** e **Técnico**. O
+solicitante (quem reporta o problema) **não loga** — ele preenche o
+formulário público em `/solicitar`, informando nome e contato (e-mail ou
+telefone) em texto livre. O sistema guarda esses dados no próprio chamado
+(`requester_name`/`requester_contact`), sem criar usuário nenhum. Um
+Técnico/Admin também pode registrar um chamado em nome de alguém (ex.:
+ligação telefônica) pela tela interna `/tickets/new`.
+
 A integração com Slack (seção 4/12 da especificação original) fica pronta
 para ser adicionada depois: a regra de negócio já vive em `services/ticket/`,
 separada das rotas web, exatamente para que um futuro handler do Slack
@@ -12,11 +20,14 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
 
 ## O que está implementado
 
-- Login (Supabase Auth, sem self-signup — contas criadas pelo Admin).
-- Abertura de chamado pela Web, com geração automática de protocolo
-  `SD-{ano}-{sequencial}`.
+- Login (Supabase Auth, sem self-signup — contas de Técnico/Admin criadas
+  pelo Admin).
+- Formulário público de abertura de chamado em `/solicitar` (sem login),
+  com geração automática de protocolo `SD-{ano}-{sequencial}`.
+- Registro interno de chamado em nome de alguém (`/tickets/new`, staff logado).
 - Categorias/subcategorias (CRUD simples, Admin).
-- Prioridade (Crítica/Alta/Normal/Baixa) — solicitante não escolhe Crítica.
+- Prioridade (Crítica/Alta/Normal/Baixa) — no formulário público o
+  solicitante não escolhe Crítica (só um Técnico/Admin classifica assim).
 - Máquina de estados completa (Novo → Triagem → Em Atendimento →
   Aguardando Usuário → Resolvido → Fechado, com Cancelado e reabertura),
   validada no backend (`services/ticket/stateMachine.ts`).
@@ -24,8 +35,10 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
   feriados), pausando em `AGUARDANDO_USUARIO`. Crítica conta 24/7.
 - Comentários públicos e internos, histórico completo (`ticket_history`).
 - Dashboard com os indicadores essenciais da seção 9 da especificação.
-- RBAC (Solicitante/Técnico/Gestor/Admin) reforçado por RLS em **todas** as
-  tabelas de negócio — dupla camada de proteção.
+- RBAC simplificado: só **Técnico** e **Admin** têm conta e são reforçados
+  por RLS em **todas** as tabelas de negócio (o solicitante não loga, então
+  não há política de "só vejo meus chamados" — quem tem conta é sempre
+  equipe de TI e enxerga todos os chamados).
 - Auditoria (histórico de chamados + `admin_audit_log`).
 
 **Não incluído nesta V1** (ficam para depois, conforme roadmap):
@@ -118,14 +131,16 @@ o banco) fica em `http://127.0.0.1:54323`.
 
 ### Depois de logado como Admin
 
-- Vá em **Usuários** e crie contas para Técnicos, Gestores e Solicitantes
-  (não há cadastro público — é assim mesmo, por design, dado o contexto
-  institucional).
+- Vá em **Usuários** e crie contas para os Técnicos (e outros Admins, se
+  necessário). Não existe conta de "Solicitante" — quem reporta problema usa
+  `/solicitar` sem login.
 - Vá em **Categorias** para revisar/ajustar a taxonomia (já vem com a
   sugestão inicial da especificação).
 - Vá em **SLA** para confirmar os tempos de resposta/solução por prioridade
   (os valores iniciais são só um ponto de partida, não estão validados com
   o órgão).
+- Compartilhe o link `/solicitar` com os servidores do órgão (ex.: fixado
+  na intranet) — é a porta de entrada dos chamados.
 
 ---
 
@@ -197,6 +212,16 @@ npm run start   # servir o build
 npm run seed    # cria o Administrador inicial (lê .env.local)
 ```
 
+## Sobre o formulário público (`/solicitar`)
+
+Como o solicitante não tem conta, `/api/public/tickets` não tem sessão de
+usuário para aplicar RLS — por isso essa rota usa a `service_role` no
+servidor (a única no projeto que faz isso fora do `scripts/seed.ts`),
+validando o payload rigorosamente com zod antes de gravar. **Isso não tem
+proteção contra spam/abuso ainda** (ex.: sem captcha ou rate limiting) —
+vale considerar adicionar antes de expor publicamente na internet aberta;
+dentro da rede interna do órgão o risco é bem menor.
+
 ## Testes recomendados antes de usar em produção
 
 A especificação original chama atenção para estes pontos como os de maior
@@ -207,6 +232,3 @@ projeto:
 - Cálculo de SLA com feriados/fins de semana (`services/ticket/slaCalculator.ts`).
 - Políticas de RLS com usuários de cada papel (Solicitante não deve ver
   chamado de outro; Técnico não deve ver chamado de outra equipe).
-#   s e r v i c e m e p i  
- #   s e r v i c e m e p i  
- 
