@@ -47,7 +47,7 @@ export interface Ticket {
   status: TicketStatus;
   requester_id: string | null;
   requester_name: string;
-  requester_contact: string;
+  requester_contact: string | null;
   created_by: string | null;
   assigned_to: string | null;
   team_id: string | null;

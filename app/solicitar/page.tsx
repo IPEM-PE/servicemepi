@@ -39,7 +39,7 @@ export default function SolicitarPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         requester_name: requesterName,
-        requester_contact: requesterContact,
+        requester_contact: requesterContact.trim() || null,
         title,
         description,
         category_id: categoryId,
@@ -67,8 +67,8 @@ export default function SolicitarPage() {
           <p className="mb-1 text-sm text-low">Chamado registrado</p>
           <p className="mb-4 font-mono text-2xl text-ink">{protocol}</p>
           <p className="text-sm text-low">
-            Guarde este protocolo. A equipe de TI vai analisar e entrar em contato pelo
-            e-mail/telefone informado.
+            Guarde este protocolo. Se você informou e-mail ou telefone, a equipe de TI pode
+            entrar em contato por lá; caso contrário, acompanhe o andamento pelo protocolo.
           </p>
           <button className="btn-secondary mt-6" onClick={() => window.location.reload()}>
             Abrir outro chamado
@@ -102,11 +102,11 @@ export default function SolicitarPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-ink">E-mail ou telefone</label>
+              <label className="mb-1 block text-sm font-medium text-ink">
+                E-mail ou telefone <span className="text-low">(opcional)</span>
+              </label>
               <input
                 className="input"
-                required
-                minLength={3}
                 value={requesterContact}
                 onChange={(e) => setRequesterContact(e.target.value)}
                 placeholder="voce@orgao.gov.br"

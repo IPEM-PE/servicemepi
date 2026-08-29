@@ -98,8 +98,8 @@ export default function TicketDetailPage() {
             {ticket.asset_tag && <span>Patrimônio: {ticket.asset_tag}</span>}
           </div>
           <div className="mt-2 rounded-sm bg-paper px-3 py-2 text-xs text-ink">
-            Solicitante: <span className="font-medium">{ticket.requester_name}</span> ·{" "}
-            {ticket.requester_contact}
+            Solicitante: <span className="font-medium">{ticket.requester_name}</span>
+            {ticket.requester_contact ? ` · ${ticket.requester_contact}` : " · sem contato informado"}
           </div>
         </div>
 

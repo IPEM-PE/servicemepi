@@ -5,10 +5,10 @@ import { assertTransition } from "./stateMachine";
 import { addBusinessMinutes } from "./slaCalculator";
 
 // Base comum: quem abre o chamado (solicitante) não tem conta no sistema —
-// só é identificado por nome + contato em texto livre.
+// é identificado por nome (obrigatório) e contato (opcional) em texto livre.
 const requesterFields = {
   requester_name: z.string().min(2).max(120),
-  requester_contact: z.string().min(3).max(120), // e-mail ou telefone
+  requester_contact: z.string().min(3).max(120).nullable().optional(),
 };
 
 // Formulário público (sem login): solicitante nunca escolhe CRÍTICA — só é
@@ -50,7 +50,7 @@ export async function createTicket(
       subcategory_id: input.subcategory_id ?? null,
       priority: input.priority,
       requester_name: input.requester_name,
-      requester_contact: input.requester_contact,
+      requester_contact: input.requester_contact ?? null,
       created_by: options.createdBy,
       asset_tag: input.asset_tag ?? null,
       source: options.source,

@@ -119,7 +119,7 @@ create table tickets (
   -- eventual evolução futura (ex.: se um dia o solicitante passar a logar).
   requester_id uuid references profiles (id),
   requester_name text not null check (char_length(requester_name) between 2 and 120),
-  requester_contact text not null check (char_length(requester_contact) between 3 and 120),
+  requester_contact text check (requester_contact is null or char_length(requester_contact) between 3 and 120),
   -- técnico/admin que registrou o chamado em nome do solicitante (ex.: ligação
   -- telefônica); nulo quando o chamado veio do formulário público.
   created_by uuid references profiles (id),

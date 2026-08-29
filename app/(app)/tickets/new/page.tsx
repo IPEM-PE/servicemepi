@@ -41,7 +41,7 @@ export default function NewTicketPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         requester_name: requesterName,
-        requester_contact: requesterContact,
+        requester_contact: requesterContact.trim() || null,
         title,
         description,
         category_id: categoryId,
@@ -88,11 +88,11 @@ export default function NewTicketPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-ink">E-mail ou telefone</label>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              E-mail ou telefone <span className="text-low">(opcional)</span>
+            </label>
             <input
               className="input"
-              required
-              minLength={3}
               value={requesterContact}
               onChange={(e) => setRequesterContact(e.target.value)}
             />
