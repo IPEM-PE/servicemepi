@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { StatusBadge, PriorityBadge } from "@/components/Badges";
 import { ALLOWED_TRANSITIONS } from "@/services/ticket/stateMachine";
+import { getPollIntervalMs } from "@/lib/pollInterval";
 import { STATUS_LABELS, type TicketStatus } from "@/types/domain";
 
 export default function TicketDetailPage() {
@@ -21,6 +22,44 @@ export default function TicketDetailPage() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Atualiza sozinho (comentários/status de outro técnico, por exemplo) —
+  // a cada 8s dentro do expediente (seg-sex, 07:30–14:30) e a cada 1h fora
+  // dele — só enquanto a aba está visível.
+  useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
+
+    function scheduleNext() {
+      if (stopped) return;
+      timeoutId = setTimeout(async () => {
+        await load();
+        scheduleNext();
+      }, getPollIntervalMs());
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === "visible") {
+        stopped = false;
+        load();
+        scheduleNext();
+      } else {
+        stopped = true;
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    }
+
+    if (document.visibilityState === "visible") scheduleNext();
+    window.addEventListener("focus", handleVisibility);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      stopped = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      window.removeEventListener("focus", handleVisibility);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [load]);
 
   if (!data) return <p className="text-sm text-low">Carregando...</p>;

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StatusBadge, PriorityBadge } from "@/components/Badges";
+import { getPollIntervalMs } from "@/lib/pollInterval";
 import type { Ticket } from "@/types/domain";
 
 type TicketRow = Ticket & { categories: { name: string } | null };
@@ -14,8 +15,14 @@ export default function TicketsPage() {
   const [priority, setPriority] = useState("");
   const [search, setSearch] = useState("");
 
-  async function load() {
-    setLoading(true);
+  // guarda os filtros atuais para o polling em background usar sem precisar
+  // recriar o intervalo a cada tecla digitada na busca.
+  const filtersRef = useRef({ status, priority, search });
+  filtersRef.current = { status, priority, search };
+
+  const load = useCallback(async (opts: { silent?: boolean } = {}) => {
+    if (!opts.silent) setLoading(true);
+    const { status, priority, search } = filtersRef.current;
     const params = new URLSearchParams();
     if (status) params.set("status", status);
     if (priority) params.set("priority", priority);
@@ -23,13 +30,55 @@ export default function TicketsPage() {
     const res = await fetch(`/api/tickets?${params.toString()}`);
     const data = await res.json();
     setTickets(data.tickets ?? []);
-    setLoading(false);
-  }
+    if (!opts.silent) setLoading(false);
+  }, []);
 
+  // Recarrega ao mudar filtro (com indicador de carregamento).
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, priority]);
+  }, [status, priority, load]);
+
+  // Atualiza sozinho em segundo plano — a cada 8s dentro do expediente
+  // (seg-sex, 07:30–14:30) e a cada 1h fora dele — só enquanto a aba está
+  // visível, pra não gastar requisições à toa. Usa setTimeout recursivo
+  // (em vez de setInterval fixo) porque o intervalo muda conforme o
+  // horário: assim, ao cruzar o fim do expediente, o próximo agendamento
+  // já usa o intervalo certo.
+  useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
+
+    function scheduleNext() {
+      if (stopped) return;
+      timeoutId = setTimeout(async () => {
+        await load({ silent: true });
+        scheduleNext();
+      }, getPollIntervalMs());
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === "visible") {
+        stopped = false;
+        load({ silent: true });
+        scheduleNext();
+      } else {
+        stopped = true;
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    }
+
+    if (document.visibilityState === "visible") scheduleNext();
+    window.addEventListener("focus", handleVisibility);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      stopped = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      window.removeEventListener("focus", handleVisibility);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [load]);
 
   return (
     <div>
