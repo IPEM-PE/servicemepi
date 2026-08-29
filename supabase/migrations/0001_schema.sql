@@ -120,6 +120,9 @@ create table tickets (
   requester_id uuid references profiles (id),
   requester_name text not null check (char_length(requester_name) between 2 and 120),
   requester_contact text check (requester_contact is null or char_length(requester_contact) between 3 and 120),
+  -- setor/departamento de quem está solicitando (não é o time da TI que
+  -- atende — é a área do órgão de origem do chamado).
+  department_id uuid references departments (id),
   -- técnico/admin que registrou o chamado em nome do solicitante (ex.: ligação
   -- telefônica); nulo quando o chamado veio do formulário público.
   created_by uuid references profiles (id),

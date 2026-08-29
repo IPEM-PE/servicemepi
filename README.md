@@ -25,7 +25,14 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
 - Formulário público de abertura de chamado em `/solicitar` (sem login),
   com geração automática de protocolo `SD-{ano}-{sequencial}`.
 - Registro interno de chamado em nome de alguém (`/tickets/new`, staff logado).
-- Categorias/subcategorias (CRUD simples, Admin).
+- Setor/departamento de origem da solicitação (`/departments`, Admin), com
+  seleção opcional no formulário de abertura.
+- Categorias/subcategorias com **edição, exclusão e ativação/desativação**
+  (`/categories`, Admin) — exclusão é bloqueada se houver chamados
+  vinculados; nesse caso, a opção é desativar (some das opções do
+  formulário sem apagar o histórico).
+- Chamados separados em duas áreas: **Pendentes** (`/tickets`, padrão) e
+  **Concluídos** (`/tickets/concluidos`, Resolvido/Fechado/Cancelado).
 - Prioridade (Crítica/Alta/Normal/Baixa) — no formulário público o
   solicitante não escolhe Crítica (só um Técnico/Admin classifica assim).
 - Máquina de estados completa (Novo → Triagem → Em Atendimento →
@@ -34,6 +41,9 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
 - Cálculo de SLA em horário comercial (08h–18h, seg-sex, com calendário de
   feriados), pausando em `AGUARDANDO_USUARIO`. Crítica conta 24/7.
 - Comentários públicos e internos, histórico completo (`ticket_history`).
+- Lista e detalhe de chamados atualizam sozinhos (sem precisar de F5): a
+  cada 8s dentro do expediente (seg-sex, 07:30–14:30) e a cada 1h fora
+  disso — ajustável em `lib/pollInterval.ts`.
 - Dashboard com os indicadores essenciais da seção 9 da especificação.
 - RBAC simplificado: só **Técnico** e **Admin** têm conta e são reforçados
   por RLS em **todas** as tabelas de negócio (o solicitante não loga, então
@@ -89,6 +99,12 @@ Aplique as migrações (schema + RLS + seed de categorias/SLA):
 ```bash
 supabase db push
 ```
+
+**Se você já tinha aplicado as migrações antes desta versão**, rode também
+`supabase/migrations/0006_department_and_ticket_sector.sql` (adiciona o
+setor da solicitação) — o `supabase db push` já cuida disso automaticamente
+se você não tiver pulado nenhuma migração; se aplicou manualmente via SQL
+Editor antes, rode esse arquivo específico também.
 
 Crie o primeiro usuário Administrador (edite `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD` no `.env.local` antes, se quiser outro e-mail/senha):

@@ -12,7 +12,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
   const { data: ticket, error } = await supabase
     .from("tickets")
-    .select("*, categories(name), subcategories(name), ticket_sla(*)")
+    .select("*, categories(name), subcategories(name), departments(name), ticket_sla(*)")
     .eq("id", params.id)
     .single();
   if (error || !ticket)

@@ -88,7 +88,7 @@ create policy user_roles_admin_write on user_roles for all
 -- evolução futura — leitura restrita à equipe, escrita só Admin)
 -- =========================================================
 
-create policy departments_select on departments for select using (is_staff(auth.uid()));
+create policy departments_select_all on departments for select using (true);
 create policy departments_admin_write on departments for all
   using (has_role(auth.uid(), 'admin'))
   with check (has_role(auth.uid(), 'admin'));

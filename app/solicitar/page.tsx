@@ -8,10 +8,17 @@ interface Category {
   subcategories: { id: string; name: string }[];
 }
 
+interface Department {
+  id: string;
+  name: string;
+}
+
 export default function SolicitarPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [requesterName, setRequesterName] = useState("");
   const [requesterContact, setRequesterContact] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -22,9 +29,12 @@ export default function SolicitarPage() {
   const [protocol, setProtocol] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/categories")
+    fetch("/api/categories?active=1")
       .then((r) => r.json())
       .then((d) => setCategories(d.categories ?? []));
+    fetch("/api/departments")
+      .then((r) => r.json())
+      .then((d) => setDepartments(d.departments ?? []));
   }, []);
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
@@ -40,6 +50,7 @@ export default function SolicitarPage() {
       body: JSON.stringify({
         requester_name: requesterName,
         requester_contact: requesterContact.trim() || null,
+        department_id: departmentId || null,
         title,
         description,
         category_id: categoryId,
@@ -112,6 +123,20 @@ export default function SolicitarPage() {
                 placeholder="voce@orgao.gov.br"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              Setor <span className="text-low">(opcional)</span>
+            </label>
+            <select className="input" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+              <option value="">Selecione seu setor</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

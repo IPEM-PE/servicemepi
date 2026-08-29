@@ -14,7 +14,9 @@ interface NavItem {
 const ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Painel" },
   { href: "/tickets", label: "Chamados" },
+  { href: "/tickets/concluidos", label: "Concluídos" },
   { href: "/categories", label: "Categorias", roles: ["admin"] },
+  { href: "/departments", label: "Setores", roles: ["admin"] },
   { href: "/users", label: "Usuários", roles: ["admin"] },
   { href: "/sla", label: "SLA", roles: ["admin"] },
   { href: "/audit", label: "Auditoria", roles: ["admin"] },
@@ -47,7 +49,11 @@ export function Sidebar({
         </p>
         <nav className="space-y-1">
           {visibleItems.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
+            const isTicketsHome = item.href === "/tickets";
+            const active = isTicketsHome
+              ? pathname === "/tickets" ||
+                (pathname.startsWith("/tickets/") && !pathname.startsWith("/tickets/concluidos"))
+              : pathname === item.href || pathname.startsWith(item.href + "/");
             return (
               <Link
                 key={item.href}

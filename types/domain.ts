@@ -36,6 +36,11 @@ export interface Subcategory {
   is_active: boolean;
 }
 
+export interface Department {
+  id: string;
+  name: string;
+}
+
 export interface Ticket {
   id: string;
   protocol: string;
@@ -43,6 +48,7 @@ export interface Ticket {
   description: string;
   category_id: string;
   subcategory_id: string | null;
+  department_id: string | null;
   priority: TicketPriority;
   status: TicketStatus;
   requester_id: string | null;
@@ -102,3 +108,13 @@ export const PRIORITY_LABELS: Record<TicketPriority, string> = {
   NORMAL: "Normal",
   BAIXA: "Baixa",
 };
+
+// Usado para separar a lista de chamados em "Pendentes" (em andamento) e
+// "Concluídos" (já encerrados, de alguma forma).
+export const PENDING_STATUSES: TicketStatus[] = [
+  "NOVO",
+  "TRIAGEM",
+  "EM_ATENDIMENTO",
+  "AGUARDANDO_USUARIO",
+];
+export const DONE_STATUSES: TicketStatus[] = ["RESOLVIDO", "FECHADO", "CANCELADO"];

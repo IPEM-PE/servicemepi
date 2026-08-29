@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createTicket, createTicketStaffSchema, DomainError } from "@/services/ticket/ticketService";
+import { PENDING_STATUSES, DONE_STATUSES } from "@/types/domain";
 
 export async function GET(request: NextRequest) {
   const supabase = createClient();
@@ -10,6 +11,7 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
+  const view = searchParams.get("view"); // "pending" | "done"
   const status = searchParams.get("status");
   const priority = searchParams.get("priority");
   const mine = searchParams.get("mine");
@@ -21,7 +23,16 @@ export async function GET(request: NextRequest) {
     .order("created_at", { ascending: false })
     .limit(100);
 
-  if (status) query = query.eq("status", status);
+  // "status" (um valor específico) tem prioridade sobre "view" (o grupo de
+  // status da aba Pendentes/Concluídos).
+  if (status) {
+    query = query.eq("status", status);
+  } else if (view === "pending") {
+    query = query.in("status", PENDING_STATUSES);
+  } else if (view === "done") {
+    query = query.in("status", DONE_STATUSES);
+  }
+
   if (priority) query = query.eq("priority", priority);
   if (mine === "1") query = query.eq("requester_id", user.id);
   if (search) query = query.or(`protocol.ilike.%${search}%,title.ilike.%${search}%`);

@@ -7,14 +7,24 @@ const schema = z.object({
   subcategories: z.array(z.string().min(2).max(80)).optional(),
 });
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("categories")
-    .select("*, subcategories(*)")
-    .order("name");
+  const activeOnly = new URL(request.url).searchParams.get("active") === "1";
+
+  let query = supabase.from("categories").select("*, subcategories(*)").order("name");
+  if (activeOnly) query = query.eq("is_active", true);
+
+  const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ categories: data });
+
+  const categories = activeOnly
+    ? (data ?? []).map((c: any) => ({
+        ...c,
+        subcategories: c.subcategories.filter((s: any) => s.is_active),
+      }))
+    : data;
+
+  return NextResponse.json({ categories });
 }
 
 export async function POST(request: NextRequest) {
