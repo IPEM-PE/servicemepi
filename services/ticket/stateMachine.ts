@@ -1,9 +1,9 @@
 import type { TicketStatus } from "@/types/domain";
 
-// Transições permitidas — seção 3.2 da especificação.
+// Transições permitidas — sem o status "Triagem": o chamado vai direto de
+// Novo para Em Atendimento no momento em que é atribuído a um técnico.
 export const ALLOWED_TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
-  NOVO: ["TRIAGEM", "CANCELADO"],
-  TRIAGEM: ["EM_ATENDIMENTO", "CANCELADO"],
+  NOVO: ["EM_ATENDIMENTO", "CANCELADO"],
   EM_ATENDIMENTO: ["AGUARDANDO_USUARIO", "RESOLVIDO", "CANCELADO"],
   AGUARDANDO_USUARIO: ["EM_ATENDIMENTO"],
   RESOLVIDO: ["FECHADO", "EM_ATENDIMENTO"],

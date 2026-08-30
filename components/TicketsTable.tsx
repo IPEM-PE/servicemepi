@@ -6,7 +6,11 @@ import { StatusBadge, PriorityBadge } from "@/components/Badges";
 import { getPollIntervalMs } from "@/lib/pollInterval";
 import type { Ticket, TicketStatus } from "@/types/domain";
 
-type TicketRow = Ticket & { categories: { name: string } | null; departments: { name: string } | null };
+type TicketRow = Ticket & {
+  categories: { name: string } | null;
+  departments: { name: string } | null;
+  assigned_technician: { full_name: string } | null;
+};
 
 interface StatusOption {
   value: TicketStatus;
@@ -123,7 +127,7 @@ export function TicketsTable({
       </div>
 
       <div className="card overflow-x-auto !p-0">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[820px] text-sm">
           <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
             <tr>
               <th className="px-4 py-3">Protocolo</th>
@@ -131,6 +135,7 @@ export function TicketsTable({
               <th className="px-4 py-3">Solicitante</th>
               <th className="px-4 py-3">Setor</th>
               <th className="px-4 py-3">Categoria</th>
+              <th className="px-4 py-3">Atendente</th>
               <th className="px-4 py-3">Prioridade</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Criado em</th>
@@ -139,14 +144,14 @@ export function TicketsTable({
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={8} className="px-4 py-6 text-center text-low">
+                <td colSpan={9} className="px-4 py-6 text-center text-low">
                   Carregando...
                 </td>
               </tr>
             )}
             {!loading && tickets.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-6 text-center text-low">
+                <td colSpan={9} className="px-4 py-6 text-center text-low">
                   {emptyMessage}
                 </td>
               </tr>
@@ -162,6 +167,9 @@ export function TicketsTable({
                 <td className="px-4 py-3 text-low">{t.requester_name}</td>
                 <td className="px-4 py-3 text-low">{t.departments?.name ?? "-"}</td>
                 <td className="px-4 py-3 text-low">{t.categories?.name ?? "-"}</td>
+                <td className="px-4 py-3 text-low">
+                  {t.assigned_technician?.full_name ?? <span className="text-line">Não atribuído</span>}
+                </td>
                 <td className="px-4 py-3">
                   <PriorityBadge priority={t.priority} />
                 </td>

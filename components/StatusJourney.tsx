@@ -14,13 +14,7 @@ const STAGES: Stage[] = [
     key: "recebido",
     emoji: "📥",
     label: "Recebido",
-    message: "Recebemos sua solicitação! Em breve nossa equipe vai dar uma olhada.",
-  },
-  {
-    key: "triagem",
-    emoji: "🔍",
-    label: "Em triagem",
-    message: "Estamos analisando sua solicitação para encaminhar ao técnico certo.",
+    message: "Recebemos sua solicitação! Em breve um técnico vai começar a atender.",
   },
   {
     key: "atendimento",
@@ -49,15 +43,13 @@ function stageIndexFor(status: TicketStatus): number {
   switch (status) {
     case "NOVO":
       return 0;
-    case "TRIAGEM":
-      return 1;
     case "EM_ATENDIMENTO":
     case "AGUARDANDO_USUARIO":
-      return 2;
+      return 1;
     case "RESOLVIDO":
-      return 3;
+      return 2;
     case "FECHADO":
-      return 4;
+      return 3;
     default:
       return 0;
   }

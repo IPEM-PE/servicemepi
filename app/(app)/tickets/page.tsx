@@ -3,7 +3,6 @@ import { TicketsTable } from "@/components/TicketsTable";
 
 const STATUS_OPTIONS = [
   { value: "NOVO" as const, label: "Novo" },
-  { value: "TRIAGEM" as const, label: "Triagem" },
   { value: "EM_ATENDIMENTO" as const, label: "Em atendimento" },
   { value: "AGUARDANDO_USUARIO" as const, label: "Aguardando usuário" },
 ];

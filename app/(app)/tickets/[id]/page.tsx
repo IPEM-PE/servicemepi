@@ -7,9 +7,17 @@ import { ALLOWED_TRANSITIONS } from "@/services/ticket/stateMachine";
 import { getPollIntervalMs } from "@/lib/pollInterval";
 import { STATUS_LABELS, type TicketStatus } from "@/types/domain";
 
+interface StaffUser {
+  id: string;
+  full_name: string;
+  roles: string[];
+}
+
 export default function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<any>(null);
+  const [staff, setStaff] = useState<StaffUser[]>([]);
+  const [selectedTechnician, setSelectedTechnician] = useState("");
   const [commentBody, setCommentBody] = useState("");
   const [isInternal, setIsInternal] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -22,6 +30,9 @@ export default function TicketDetailPage() {
 
   useEffect(() => {
     load();
+    fetch("/api/users")
+      .then((r) => r.json())
+      .then((d) => setStaff((d.users ?? []).filter((u: StaffUser) => u.roles.length > 0)));
   }, [load]);
 
   // Atualiza sozinho (comentários/status de outro técnico, por exemplo) —
@@ -83,16 +94,21 @@ export default function TicketDetailPage() {
     load();
   }
 
-  async function assumeTicket() {
+  async function assignTo(technicianId?: string) {
     setBusy(true);
     setError(null);
-    const res = await fetch(`/api/tickets/${id}/assign`, { method: "POST" });
+    const res = await fetch(`/api/tickets/${id}/assign`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(technicianId ? { technician_id: technicianId } : {}),
+    });
     setBusy(false);
     if (!res.ok) {
       const d = await res.json();
-      setError(typeof d.error === "string" ? d.error : "Não foi possível assumir o chamado.");
+      setError(typeof d.error === "string" ? d.error : "Não foi possível atribuir o chamado.");
       return;
     }
+    setSelectedTechnician("");
     load();
   }
 
@@ -116,7 +132,12 @@ export default function TicketDetailPage() {
     load();
   }
 
-  const nextStatuses: TicketStatus[] = ALLOWED_TRANSITIONS[ticket.status as TicketStatus] ?? [];
+  // "Em atendimento" só entra na lista de botões de status quando já tem
+  // alguém atribuído — do contrário, force o uso do fluxo de atribuição
+  // (assim nunca fica um chamado "em atendimento" sem ninguém cuidando dele).
+  const nextStatuses: TicketStatus[] = (ALLOWED_TRANSITIONS[ticket.status as TicketStatus] ?? []).filter(
+    (s) => !(s === "EM_ATENDIMENTO" && !ticket.assigned_to)
+  );
 
   return (
     <div className="grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-3">
@@ -207,18 +228,48 @@ export default function TicketDetailPage() {
 
       <div className="space-y-4">
         <div className="card">
-          <h2 className="mb-3 text-sm font-semibold text-ink">Ações</h2>
+          <h2 className="mb-3 text-sm font-semibold text-ink">Atendente</h2>
 
           {error && <p className="mb-3 text-sm text-critical">{error}</p>}
 
-          {(ticket.status === "NOVO" || ticket.status === "TRIAGEM") && !ticket.assigned_to && (
-            <button onClick={assumeTicket} disabled={busy} className="btn-primary mb-2 w-full">
-              Assumir chamado
+          <p className="mb-3 text-sm text-ink">
+            {ticket.assigned_technician?.full_name ? (
+              <>
+                Atribuído a <span className="font-medium">{ticket.assigned_technician.full_name}</span>
+              </>
+            ) : (
+              <span className="text-low">Ainda não atribuído a ninguém.</span>
+            )}
+          </p>
+
+          <button onClick={() => assignTo()} disabled={busy} className="btn-primary mb-3 w-full">
+            Assumir para mim
+          </button>
+
+          <div className="flex gap-2">
+            <select
+              className="input"
+              value={selectedTechnician}
+              onChange={(e) => setSelectedTechnician(e.target.value)}
+            >
+              <option value="">Atribuir a outro técnico...</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.full_name}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => selectedTechnician && assignTo(selectedTechnician)}
+              disabled={busy || !selectedTechnician}
+              className="btn-secondary shrink-0"
+            >
+              Atribuir
             </button>
-          )}
+          </div>
 
           {nextStatuses.length > 0 && (
-            <div className="space-y-2">
+            <div className="mt-4 space-y-2 border-t border-line pt-4">
               <p className="text-xs font-medium uppercase text-low">Mudar status</p>
               {nextStatuses.map((s) => (
                 <button

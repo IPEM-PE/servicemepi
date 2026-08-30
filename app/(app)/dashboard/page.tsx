@@ -4,7 +4,7 @@ import { STATUS_LABELS } from "@/types/domain";
 async function getCounts() {
   const supabase = createClient();
 
-  const statusesOpen = ["NOVO", "TRIAGEM", "EM_ATENDIMENTO", "AGUARDANDO_USUARIO"];
+  const statusesOpen = ["NOVO", "EM_ATENDIMENTO", "AGUARDANDO_USUARIO"];
 
   const [openRes, atendimentoRes, aguardandoRes, resolvidoRes, vencidoRes, porPrioridadeRes, porCategoriaRes] =
     await Promise.all([

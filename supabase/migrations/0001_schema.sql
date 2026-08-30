@@ -111,7 +111,7 @@ create table tickets (
   subcategory_id uuid references subcategories (id),
   priority text not null default 'NORMAL' check (priority in ('CRITICA','ALTA','NORMAL','BAIXA')),
   status text not null default 'NOVO' check (
-    status in ('NOVO','TRIAGEM','EM_ATENDIMENTO','AGUARDANDO_USUARIO','RESOLVIDO','FECHADO','CANCELADO')
+    status in ('NOVO','EM_ATENDIMENTO','AGUARDANDO_USUARIO','RESOLVIDO','FECHADO','CANCELADO')
   ),
   -- Quem abriu o chamado NÃO tem conta no sistema (só Admin e Técnico têm
   -- login) — o solicitante é identificado por nome/contato em texto livre,

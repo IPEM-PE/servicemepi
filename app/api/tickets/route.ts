@@ -19,7 +19,9 @@ export async function GET(request: NextRequest) {
 
   let query = supabase
     .from("tickets")
-    .select("*, categories(name), subcategories(name), departments(name)")
+    .select(
+      "*, categories(name), subcategories(name), departments(name), assigned_technician:profiles!tickets_assigned_to_fkey(full_name)"
+    )
     .order("created_at", { ascending: false })
     .limit(100);
 

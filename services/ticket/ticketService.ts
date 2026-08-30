@@ -12,7 +12,7 @@ const requesterFields = {
 };
 
 // Formulário público (sem login): solicitante nunca escolhe CRÍTICA — só é
-// definida na triagem por um técnico/admin (seção 4.3 da especificação).
+// definida por um técnico/admin ao classificar/assumir o chamado.
 export const createTicketPublicSchema = z.object({
   ...requesterFields,
   title: z.string().min(5).max(120),

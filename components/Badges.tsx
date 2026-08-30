@@ -2,7 +2,6 @@ import { PRIORITY_LABELS, STATUS_LABELS, type TicketPriority, type TicketStatus 
 
 const STATUS_COLORS: Record<TicketStatus, string> = {
   NOVO: "bg-line text-ink",
-  TRIAGEM: "bg-accentSoft text-accent",
   EM_ATENDIMENTO: "bg-accentSoft text-accent",
   AGUARDANDO_USUARIO: "bg-amber-100 text-amber-800",
   RESOLVIDO: "bg-green-100 text-green-800",

@@ -38,16 +38,19 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
   formulários empilham em uma coluna nas telas estreitas.
 - **Acompanhamento público do chamado** (`/acompanhar`, sem login): o
   solicitante informa o protocolo (e o contato, se tiver informado um) e vê
-  uma "jornada" visual do andamento (Recebido → Em triagem → Em atendimento
+  uma "jornada" visual do andamento (Recebido → Em atendimento
   → Resolvido → Concluído), com mensagens tranquilizadoras em cada etapa e
   os comentários públicos da equipe — sem nunca expor dados internos
   (quem está atendendo, notas internas, outros chamados). Atualiza sozinho
   a cada 15s enquanto a página está aberta.
 - Prioridade (Crítica/Alta/Normal/Baixa) — no formulário público o
   solicitante não escolhe Crítica (só um Técnico/Admin classifica assim).
-- Máquina de estados completa (Novo → Triagem → Em Atendimento →
+- Máquina de estados completa (Novo → Em Atendimento →
   Aguardando Usuário → Resolvido → Fechado, com Cancelado e reabertura),
-  validada no backend (`services/ticket/stateMachine.ts`).
+  validada no backend (`services/ticket/stateMachine.ts`). O chamado entra
+  em "Em atendimento" no momento em que é atribuído a um técnico — a tela
+  de detalhe sempre mostra quem está atendendo, com opção de assumir para
+  si ou delegar a outro técnico/admin.
 - Cálculo de SLA em horário comercial (08h–18h, seg-sex, com calendário de
   feriados), pausando em `AGUARDANDO_USUARIO`. Crítica conta 24/7.
 - Comentários públicos e internos, histórico completo (`ticket_history`).
@@ -111,10 +114,13 @@ supabase db push
 ```
 
 **Se você já tinha aplicado as migrações antes desta versão**, rode também
-`supabase/migrations/0006_department_and_ticket_sector.sql` (adiciona o
-setor da solicitação) — o `supabase db push` já cuida disso automaticamente
-se você não tiver pulado nenhuma migração; se aplicou manualmente via SQL
-Editor antes, rode esse arquivo específico também.
+as migrações mais novas que ainda não aplicou (`0006` a `0008`) — o
+`supabase db push` já cuida disso automaticamente se você não tiver pulado
+nenhuma migração; se aplicou manualmente via SQL Editor antes, rode os
+arquivos específicos também, **nesta ordem**:
+- `0006_department_and_ticket_sector.sql` — adiciona o setor da solicitação.
+- `0007_ticket_department_required.sql` — torna o setor obrigatório.
+- `0008_remove_triagem_status.sql` — remove o status "Triagem" do fluxo.
 
 Crie o primeiro usuário Administrador (edite `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD` no `.env.local` antes, se quiser outro e-mail/senha):
@@ -289,7 +295,7 @@ sobre contato opcional).
 
 A "jornada visual" (`components/StatusJourney.tsx`) traduz a máquina de
 estados real do sistema (seção 3 da especificação) em 5 etapas amigáveis
-para quem não é da TI: Recebido, Em triagem, Em atendimento, Resolvido e
+para quem não é da TI: Recebido, Em atendimento, Resolvido e
 Concluído — com uma mensagem tranquilizadora em cada uma. Chamados
 cancelados têm uma tela própria, fora dessa jornada.
 
