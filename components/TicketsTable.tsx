@@ -6,7 +6,7 @@ import { StatusBadge, PriorityBadge } from "@/components/Badges";
 import { getPollIntervalMs } from "@/lib/pollInterval";
 import type { Ticket, TicketStatus } from "@/types/domain";
 
-type TicketRow = Ticket & { categories: { name: string } | null };
+type TicketRow = Ticket & { categories: { name: string } | null; departments: { name: string } | null };
 
 interface StatusOption {
   value: TicketStatus;
@@ -129,6 +129,7 @@ export function TicketsTable({
               <th className="px-4 py-3">Protocolo</th>
               <th className="px-4 py-3">Título</th>
               <th className="px-4 py-3">Solicitante</th>
+              <th className="px-4 py-3">Setor</th>
               <th className="px-4 py-3">Categoria</th>
               <th className="px-4 py-3">Prioridade</th>
               <th className="px-4 py-3">Status</th>
@@ -138,14 +139,14 @@ export function TicketsTable({
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-low">
+                <td colSpan={8} className="px-4 py-6 text-center text-low">
                   Carregando...
                 </td>
               </tr>
             )}
             {!loading && tickets.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-low">
+                <td colSpan={8} className="px-4 py-6 text-center text-low">
                   {emptyMessage}
                 </td>
               </tr>
@@ -159,6 +160,7 @@ export function TicketsTable({
                 </td>
                 <td className="px-4 py-3">{t.title}</td>
                 <td className="px-4 py-3 text-low">{t.requester_name}</td>
+                <td className="px-4 py-3 text-low">{t.departments?.name ?? "-"}</td>
                 <td className="px-4 py-3 text-low">{t.categories?.name ?? "-"}</td>
                 <td className="px-4 py-3">
                   <PriorityBadge priority={t.priority} />

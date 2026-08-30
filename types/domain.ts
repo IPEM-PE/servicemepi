@@ -48,7 +48,7 @@ export interface Ticket {
   description: string;
   category_id: string;
   subcategory_id: string | null;
-  department_id: string | null;
+  department_id: string;
   priority: TicketPriority;
   status: TicketStatus;
   requester_id: string | null;

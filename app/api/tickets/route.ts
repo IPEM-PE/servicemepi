@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 
   let query = supabase
     .from("tickets")
-    .select("*, categories(name), subcategories(name)")
+    .select("*, categories(name), subcategories(name), departments(name)")
     .order("created_at", { ascending: false })
     .limit(100);
 

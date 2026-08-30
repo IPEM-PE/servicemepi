@@ -238,6 +238,30 @@ proteção contra spam/abuso ainda** (ex.: sem captcha ou rate limiting) —
 vale considerar adicionar antes de expor publicamente na internet aberta;
 dentro da rede interna do órgão o risco é bem menor.
 
+## Notificação da equipe quando chega um chamado novo
+
+Nesta versão, a equipe de TI precisa entrar no sistema pra ver chamados
+novos (a lista se atualiza sozinha, ver seção acima, mas ainda exige estar
+com a tela aberta). Não implementei nenhuma notificação "no celular" ainda
+— avaliei algumas opções e a decisão de qual seguir ficou em aberto:
+
+- **Web Push (navegador)**: notificação nativa do sistema operacional, sem
+  app de loja, gratuita, ficaria dentro do próprio projeto. Limitação: no
+  iPhone só funciona se o site for "adicionado à Tela de Início" primeiro.
+- **Bot do Telegram**: gratuito, simples de manter, entrega igual em
+  Android/iPhone sem diferença de tratamento — mas depende de um serviço
+  externo e de a equipe usar Telegram.
+- **E-mail**: mais simples de implementar, mas não costuma gerar alerta
+  imediato no celular.
+- **WhatsApp via API paga** (Twilio, Zenvia etc.): mais familiar no dia a
+  dia, porém é a única opção com custo recorrente.
+- **App nativo dedicado**: mais robusto, mas desproporcional para o
+  tamanho do projeto (exige conta de desenvolvedor, build separado, serviço
+  de push, publicação em loja).
+
+Quando a equipe decidir por qual caminho ir, essa é a próxima peça a
+implementar.
+
 ## Testes recomendados antes de usar em produção
 
 A especificação original chama atenção para estes pontos como os de maior

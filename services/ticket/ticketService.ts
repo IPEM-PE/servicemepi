@@ -19,7 +19,7 @@ export const createTicketPublicSchema = z.object({
   description: z.string().min(10).max(2000),
   category_id: z.string().uuid(),
   subcategory_id: z.string().uuid().nullable().optional(),
-  department_id: z.string().uuid().nullable().optional(),
+  department_id: z.string().uuid({ message: "Selecione o setor de origem do chamado." }),
   priority: z.enum(["ALTA", "NORMAL", "BAIXA"]).default("NORMAL"),
   asset_tag: z.string().max(120).nullable().optional(),
 });
@@ -49,7 +49,7 @@ export async function createTicket(
       description: input.description,
       category_id: input.category_id,
       subcategory_id: input.subcategory_id ?? null,
-      department_id: input.department_id ?? null,
+      department_id: input.department_id,
       priority: input.priority,
       requester_name: input.requester_name,
       requester_contact: input.requester_contact ?? null,

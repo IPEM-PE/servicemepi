@@ -50,7 +50,7 @@ export default function SolicitarPage() {
       body: JSON.stringify({
         requester_name: requesterName,
         requester_contact: requesterContact.trim() || null,
-        department_id: departmentId || null,
+        department_id: departmentId,
         title,
         description,
         category_id: categoryId,
@@ -126,10 +126,13 @@ export default function SolicitarPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              Setor <span className="text-low">(opcional)</span>
-            </label>
-            <select className="input" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+            <label className="mb-1 block text-sm font-medium text-ink">Setor</label>
+            <select
+              className="input"
+              required
+              value={departmentId}
+              onChange={(e) => setDepartmentId(e.target.value)}
+            >
               <option value="">Selecione seu setor</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
