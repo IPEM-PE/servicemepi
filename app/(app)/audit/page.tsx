@@ -22,8 +22,8 @@ export default async function AuditPage() {
         <h1 className="mb-4 font-display text-2xl text-ink">Auditoria</h1>
 
         <h2 className="mb-2 text-sm font-semibold text-ink">Histórico de chamados</h2>
-        <div className="card overflow-hidden !p-0">
-          <table className="w-full text-sm">
+        <div className="card overflow-x-auto !p-0">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
               <tr>
                 <th className="px-4 py-2">Protocolo</th>
@@ -52,8 +52,8 @@ export default async function AuditPage() {
 
       <div>
         <h2 className="mb-2 text-sm font-semibold text-ink">Ações administrativas</h2>
-        <div className="card overflow-hidden !p-0">
-          <table className="w-full text-sm">
+        <div className="card overflow-x-auto !p-0">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
               <tr>
                 <th className="px-4 py-2">Ação</th>

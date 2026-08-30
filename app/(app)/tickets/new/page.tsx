@@ -87,7 +87,7 @@ export default function NewTicketPage() {
       </p>
 
       <form onSubmit={handleSubmit} className="card space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-ink">Nome do solicitante</label>
             <input
@@ -140,7 +140,7 @@ export default function NewTicketPage() {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-ink">Categoria</label>
             <select

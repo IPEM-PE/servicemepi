@@ -119,8 +119,8 @@ export default function TicketDetailPage() {
   const nextStatuses: TicketStatus[] = ALLOWED_TRANSITIONS[ticket.status as TicketStatus] ?? [];
 
   return (
-    <div className="grid max-w-5xl grid-cols-3 gap-6">
-      <div className="col-span-2 space-y-6">
+    <div className="grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="space-y-6 lg:col-span-2">
         <div className="card">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-mono text-sm text-low">{ticket.protocol}</span>

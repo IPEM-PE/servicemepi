@@ -11,7 +11,7 @@ const STATUS_OPTIONS = [
 export default function TicketsPage() {
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl text-ink">Chamados</h1>
         <Link href="/tickets/new" className="btn-primary">
           Abrir chamado

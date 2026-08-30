@@ -33,6 +33,16 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
   formulário sem apagar o histórico).
 - Chamados separados em duas áreas: **Pendentes** (`/tickets`, padrão) e
   **Concluídos** (`/tickets/concluidos`, Resolvido/Fechado/Cancelado).
+- **Layout responsivo**: menu lateral vira uma gaveta com hambúrguer no
+  celular; tabelas rolam horizontalmente em vez de espremer colunas;
+  formulários empilham em uma coluna nas telas estreitas.
+- **Acompanhamento público do chamado** (`/acompanhar`, sem login): o
+  solicitante informa o protocolo (e o contato, se tiver informado um) e vê
+  uma "jornada" visual do andamento (Recebido → Em triagem → Em atendimento
+  → Resolvido → Concluído), com mensagens tranquilizadoras em cada etapa e
+  os comentários públicos da equipe — sem nunca expor dados internos
+  (quem está atendendo, notas internas, outros chamados). Atualiza sozinho
+  a cada 15s enquanto a página está aberta.
 - Prioridade (Crítica/Alta/Normal/Baixa) — no formulário público o
   solicitante não escolhe Crítica (só um Técnico/Admin classifica assim).
 - Máquina de estados completa (Novo → Triagem → Em Atendimento →
@@ -261,6 +271,27 @@ com a tela aberta). Não implementei nenhuma notificação "no celular" ainda
 
 Quando a equipe decidir por qual caminho ir, essa é a próxima peça a
 implementar.
+
+## Acompanhamento público (`/acompanhar`)
+
+Como o solicitante não tem conta, ele não pode simplesmente logar para ver o
+andamento do próprio chamado. A saída foi uma consulta pública por
+protocolo, com uma camada mínima de proteção: se o chamado tiver um
+contato (e-mail/telefone) cadastrado, a consulta também exige esse contato
+batendo — assim, só quem tem o protocolo *e* sabe o contato usado consegue
+ver o andamento. Chamados sem contato cadastrado (o campo é opcional) ficam
+com essa proteção mais fraca, o que é um trade-off aceitável dado que os
+dados expostos são mínimos (status, categoria, comentários públicos — nunca
+e-mail/telefone de terceiros, nem quem é o técnico responsável, nem notas
+internas). Se isso for uma preocupação real para o seu órgão, considere
+tornar o contato obrigatório de novo (reverta a mudança da seção anterior
+sobre contato opcional).
+
+A "jornada visual" (`components/StatusJourney.tsx`) traduz a máquina de
+estados real do sistema (seção 3 da especificação) em 5 etapas amigáveis
+para quem não é da TI: Recebido, Em triagem, Em atendimento, Resolvido e
+Concluído — com uma mensagem tranquilizadora em cada uma. Chamados
+cancelados têm uma tela própria, fora dessa jornada.
 
 ## Testes recomendados antes de usar em produção
 

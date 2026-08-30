@@ -199,7 +199,7 @@ function CategoryRow({
 
   return (
     <div className={`card ${!category.is_active ? "opacity-60" : ""}`}>
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         {editing ? (
           <div className="flex flex-1 gap-2">
             <input
@@ -229,7 +229,7 @@ function CategoryRow({
         )}
 
         {!editing && (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap shrink-0 gap-2">
             <button className="btn-secondary" onClick={() => setEditing(true)}>
               Editar
             </button>

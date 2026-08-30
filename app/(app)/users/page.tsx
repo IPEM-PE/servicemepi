@@ -61,7 +61,7 @@ export default function UsersPage() {
 
       <form onSubmit={handleSubmit} className="card mb-6 space-y-3">
         <p className="text-sm font-medium text-ink">Novo usuário</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             className="input"
             placeholder="Nome completo"
@@ -97,8 +97,8 @@ export default function UsersPage() {
         </button>
       </form>
 
-      <div className="card overflow-hidden !p-0">
-        <table className="w-full text-sm">
+      <div className="card overflow-x-auto !p-0">
+        <table className="w-full min-w-[560px] text-sm">
           <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
             <tr>
               <th className="px-4 py-3">Nome</th>

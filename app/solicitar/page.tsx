@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { StatusJourney } from "@/components/StatusJourney";
 
 interface Category {
   id: string;
@@ -73,17 +75,25 @@ export default function SolicitarPage() {
 
   if (protocol) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper px-4">
+      <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
         <div className="card w-full max-w-md text-center">
           <p className="mb-1 text-sm text-low">Chamado registrado</p>
           <p className="mb-4 font-mono text-2xl text-ink">{protocol}</p>
-          <p className="text-sm text-low">
+          <p className="mb-6 text-sm text-low">
             Guarde este protocolo. Se você informou e-mail ou telefone, a equipe de TI pode
             entrar em contato por lá; caso contrário, acompanhe o andamento pelo protocolo.
           </p>
-          <button className="btn-secondary mt-6" onClick={() => window.location.reload()}>
-            Abrir outro chamado
-          </button>
+
+          <StatusJourney status="NOVO" />
+
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <Link href="/acompanhar" className="btn-primary flex-1">
+              Acompanhar este chamado
+            </Link>
+            <button className="btn-secondary flex-1" onClick={() => window.location.reload()}>
+              Abrir outro chamado
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -98,10 +108,15 @@ export default function SolicitarPage() {
             Descreva o problema abaixo. Você não precisa de login — a equipe entra em contato
             pelo e-mail ou telefone informado.
           </p>
+          <p className="mt-2 text-sm">
+            <Link href="/acompanhar" className="text-accent underline">
+              Já abriu um chamado? Acompanhe aqui
+            </Link>
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="card space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-ink">Seu nome</label>
               <input
@@ -155,7 +170,7 @@ export default function SolicitarPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-ink">Categoria</label>
               <select
