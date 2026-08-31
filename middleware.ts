@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = [
   "/login",
+  "/forgot-password",
   "/api/auth",
   "/solicitar",
   "/acompanhar",
@@ -51,6 +52,29 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
+  }
+
+  // Força a troca da senha provisória no primeiro acesso — não se aplica a
+  // chamadas de API (só à navegação de páginas) nem à própria tela de
+  // troca de senha (evitaria um loop de redirecionamento).
+  const pathname = request.nextUrl.pathname;
+  if (
+    user &&
+    !pathname.startsWith("/api") &&
+    pathname !== "/change-password" &&
+    !isPublic
+  ) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("must_change_password")
+      .eq("id", user.id)
+      .single();
+
+    if (profile?.must_change_password) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/change-password";
+      return NextResponse.redirect(url);
+    }
   }
 
   return response;

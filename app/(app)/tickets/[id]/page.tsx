@@ -13,6 +13,14 @@ interface StaffUser {
   roles: string[];
 }
 
+interface Attachment {
+  id: string;
+  file_name: string;
+  size_bytes: number;
+  mime_type: string;
+  created_at: string;
+}
+
 export default function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<any>(null);
@@ -22,18 +30,29 @@ export default function TicketDetailPage() {
   const [isInternal, setIsInternal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/tickets/${id}`);
     if (res.ok) setData(await res.json());
   }, [id]);
 
+  const loadAttachments = useCallback(async () => {
+    const res = await fetch(`/api/tickets/${id}/attachments`);
+    if (res.ok) {
+      const d = await res.json();
+      setAttachments(d.attachments ?? []);
+    }
+  }, [id]);
+
   useEffect(() => {
     load();
+    loadAttachments();
     fetch("/api/users")
       .then((r) => r.json())
       .then((d) => setStaff((d.users ?? []).filter((u: StaffUser) => u.roles.length > 0)));
-  }, [load]);
+  }, [load, loadAttachments]);
 
   // Atualiza sozinho (comentários/status de outro técnico, por exemplo) —
   // a cada 8s dentro do expediente (seg-sex, 07:30–14:30) e a cada 1h fora
@@ -132,6 +151,43 @@ export default function TicketDetailPage() {
     load();
   }
 
+  async function handleAttachmentUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingFile(true);
+    setError(null);
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`/api/tickets/${id}/attachments`, { method: "POST", body: form });
+    setUploadingFile(false);
+
+    if (!res.ok) {
+      const d = await res.json();
+      setError(typeof d.error === "string" ? d.error : "Não foi possível enviar o anexo.");
+      return;
+    }
+    loadAttachments();
+    load();
+  }
+
+  async function downloadAttachment(attachmentId: string) {
+    const res = await fetch(`/api/tickets/${id}/attachments/${attachmentId}/download`);
+    if (!res.ok) {
+      alert("Não foi possível gerar o link de download.");
+      return;
+    }
+    const { url } = await res.json();
+    window.open(url, "_blank");
+  }
+
+  function formatSize(bytes: number) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
   // "Em atendimento" só entra na lista de botões de status quando já tem
   // alguém atribuído — do contrário, force o uso do fluxo de atribuição
   // (assim nunca fica um chamado "em atendimento" sem ninguém cuidando dele).
@@ -209,6 +265,33 @@ export default function TicketDetailPage() {
               </button>
             </div>
           </form>
+        </div>
+
+        <div className="card">
+          <h2 className="mb-4 text-sm font-semibold text-ink">Anexos</h2>
+          {attachments.length === 0 && <p className="mb-3 text-sm text-low">Nenhum anexo ainda.</p>}
+          {attachments.length > 0 && (
+            <ul className="mb-3 space-y-2">
+              {attachments.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-center justify-between gap-2 rounded-sm bg-paper px-3 py-2 text-sm"
+                >
+                  <span className="truncate text-ink">{a.file_name}</span>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="text-xs text-low">{formatSize(a.size_bytes)}</span>
+                    <button onClick={() => downloadAttachment(a.id)} className="text-xs text-accent underline">
+                      Baixar
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <label className="btn-secondary inline-block cursor-pointer text-xs">
+            {uploadingFile ? "Enviando..." : "Adicionar anexo"}
+            <input type="file" className="hidden" onChange={handleAttachmentUpload} disabled={uploadingFile} />
+          </label>
         </div>
 
         <div className="card">
@@ -326,6 +409,7 @@ function describeHistory(h: any) {
     priority_changed: `Prioridade alterada de ${h.from_value ?? "-"} para ${h.to_value ?? "-"}`,
     assigned: "Chamado atribuído",
     comment_added: `Comentário adicionado (${h.to_value === "internal" ? "interno" : "público"})`,
+    attachment_added: `Anexo adicionado: ${h.to_value ?? ""}`,
   };
   return map[h.action] ?? h.action;
 }

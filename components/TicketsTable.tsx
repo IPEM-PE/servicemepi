@@ -99,9 +99,47 @@ export function TicketsTable({
     };
   }, [load]);
 
+  function exportCsv() {
+    const headers = [
+      "Protocolo",
+      "Título",
+      "Solicitante",
+      "Setor",
+      "Categoria",
+      "Atendente",
+      "Prioridade",
+      "Status",
+      "Criado em",
+    ];
+    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const rows = tickets.map((t) =>
+      [
+        t.protocol,
+        t.title,
+        t.requester_name,
+        t.departments?.name ?? "",
+        t.categories?.name ?? "",
+        t.assigned_technician?.full_name ?? "",
+        t.priority,
+        t.status,
+        new Date(t.created_at).toLocaleDateString("pt-BR"),
+      ]
+        .map((v) => escape(String(v)))
+        .join(",")
+    );
+    const csv = "\uFEFF" + [headers.map(escape).join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `chamados-${view}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <input
           className="input max-w-xs"
           placeholder="Buscar por protocolo ou título"
@@ -124,6 +162,9 @@ export function TicketsTable({
           <option value="NORMAL">Normal</option>
           <option value="BAIXA">Baixa</option>
         </select>
+        <button onClick={exportCsv} disabled={tickets.length === 0} className="btn-secondary ml-auto">
+          Exportar CSV
+        </button>
       </div>
 
       <div className="card overflow-x-auto !p-0">

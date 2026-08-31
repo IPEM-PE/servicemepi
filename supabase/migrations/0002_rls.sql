@@ -54,6 +54,9 @@ alter table ticket_sla enable row level security;
 alter table business_calendar enable row level security;
 alter table notifications enable row level security;
 alter table admin_audit_log enable row level security;
+alter table public_request_log enable row level security;
+-- Sem políticas propositalmente: só a service_role (usada em
+-- lib/rateLimit.ts) acessa esta tabela — nenhum usuário comum precisa.
 
 -- =========================================================
 -- profiles — só quem está logado (sempre staff) pode ver/editar

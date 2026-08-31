@@ -61,6 +61,9 @@ export default function UsersPage() {
 
       <form onSubmit={handleSubmit} className="card mb-6 space-y-3">
         <p className="text-sm font-medium text-ink">Novo usuário</p>
+        <p className="text-xs text-low">
+          A senha abaixo é provisória — o sistema vai pedir para a pessoa trocá-la já no primeiro login.
+        </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             className="input"

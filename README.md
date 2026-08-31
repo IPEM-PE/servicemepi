@@ -37,12 +37,12 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
   celular; tabelas rolam horizontalmente em vez de espremer colunas;
   formulários empilham em uma coluna nas telas estreitas.
 - **Acompanhamento público do chamado** (`/acompanhar`, sem login): o
-  solicitante informa o protocolo (e o contato, se tiver informado um) e vê
-  uma "jornada" visual do andamento (Recebido → Em atendimento
-  → Resolvido → Concluído), com mensagens tranquilizadoras em cada etapa e
-  os comentários públicos da equipe — sem nunca expor dados internos
-  (quem está atendendo, notas internas, outros chamados). Atualiza sozinho
-  a cada 15s enquanto a página está aberta.
+  solicitante informa o protocolo e o **código de acesso de 4 dígitos**
+  (gerado na criação, junto do protocolo) e vê uma "jornada" visual do
+  andamento (Recebido → Em atendimento → Resolvido → Concluído), com
+  mensagens tranquilizadoras em cada etapa e os comentários públicos da
+  equipe — sem nunca expor dados internos (quem está atendendo, notas
+  internas, outros chamados). Atualiza sozinho a cada 15s.
 - Prioridade (Crítica/Alta/Normal/Baixa) — no formulário público o
   solicitante não escolhe Crítica (só um Técnico/Admin classifica assim).
 - Máquina de estados completa (Novo → Em Atendimento →
@@ -54,6 +54,18 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
 - Cálculo de SLA em horário comercial (08h–18h, seg-sex, com calendário de
   feriados), pausando em `AGUARDANDO_USUARIO`. Crítica conta 24/7.
 - Comentários públicos e internos, histórico completo (`ticket_history`).
+- **Anexos** (imagens, PDF, Word/Excel, texto — até 5 arquivos de 10MB por
+  chamado): upload no formulário público, no registro interno e na tela de
+  detalhe; download via link assinado de curta duração (nunca URL pública).
+- **Exportação em CSV** da lista de chamados (respeitando os filtros
+  aplicados), tanto em Pendentes quanto em Concluídos.
+- **Segurança de conta**: troca de senha obrigatória no primeiro acesso
+  (`/change-password`) e recuperação de senha por e-mail (`/forgot-password`,
+  link "Esqueci minha senha" no login).
+- **Proteção contra abuso nas rotas públicas**: limite de requisições por
+  IP (`lib/rateLimit.ts`) na abertura de chamado, na consulta de andamento
+  e no upload de anexos; captcha opcional (Cloudflare Turnstile, gratuito)
+  no formulário de abertura, ativado só se configurado.
 - Lista e detalhe de chamados atualizam sozinhos (sem precisar de F5): a
   cada 8s dentro do expediente (seg-sex, 07:30–14:30) e a cada 1h fora
   disso — ajustável em `lib/pollInterval.ts`.
@@ -65,8 +77,8 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
 - Auditoria (histórico de chamados + `admin_audit_log`).
 
 **Não incluído nesta V1** (ficam para depois, conforme roadmap):
-integração Slack, anexos, relatórios exportáveis, notificação por e-mail,
-escalonamento automático.
+integração Slack, notificação por e-mail dos eventos do chamado,
+escalonamento automático, job de verificação periódica de SLA.
 
 ## Stack
 
@@ -114,13 +126,15 @@ supabase db push
 ```
 
 **Se você já tinha aplicado as migrações antes desta versão**, rode também
-as migrações mais novas que ainda não aplicou (`0006` a `0008`) — o
+as migrações mais novas que ainda não aplicou (`0006` a `0009`) — o
 `supabase db push` já cuida disso automaticamente se você não tiver pulado
 nenhuma migração; se aplicou manualmente via SQL Editor antes, rode os
 arquivos específicos também, **nesta ordem**:
 - `0006_department_and_ticket_sector.sql` — adiciona o setor da solicitação.
 - `0007_ticket_department_required.sql` — torna o setor obrigatório.
 - `0008_remove_triagem_status.sql` — remove o status "Triagem" do fluxo.
+- `0009_security_hardening.sql` — PIN de acesso do chamado, troca
+  obrigatória de senha, log anti-abuso e bucket de anexos.
 
 Crie o primeiro usuário Administrador (edite `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD` no `.env.local` antes, se quiser outro e-mail/senha):
@@ -249,10 +263,9 @@ npm run seed    # cria o Administrador inicial (lê .env.local)
 Como o solicitante não tem conta, `/api/public/tickets` não tem sessão de
 usuário para aplicar RLS — por isso essa rota usa a `service_role` no
 servidor (a única no projeto que faz isso fora do `scripts/seed.ts`),
-validando o payload rigorosamente com zod antes de gravar. **Isso não tem
-proteção contra spam/abuso ainda** (ex.: sem captcha ou rate limiting) —
-vale considerar adicionar antes de expor publicamente na internet aberta;
-dentro da rede interna do órgão o risco é bem menor.
+validando o payload rigorosamente com zod antes de gravar. Rate-limit por
+IP e captcha opcional (Turnstile) já estão implementados — ver a seção
+"Proteção contra abuso nas rotas públicas" mais abaixo.
 
 ## Notificação da equipe quando chega um chamado novo
 
@@ -281,23 +294,114 @@ implementar.
 ## Acompanhamento público (`/acompanhar`)
 
 Como o solicitante não tem conta, ele não pode simplesmente logar para ver o
-andamento do próprio chamado. A saída foi uma consulta pública por
-protocolo, com uma camada mínima de proteção: se o chamado tiver um
-contato (e-mail/telefone) cadastrado, a consulta também exige esse contato
-batendo — assim, só quem tem o protocolo *e* sabe o contato usado consegue
-ver o andamento. Chamados sem contato cadastrado (o campo é opcional) ficam
-com essa proteção mais fraca, o que é um trade-off aceitável dado que os
-dados expostos são mínimos (status, categoria, comentários públicos — nunca
-e-mail/telefone de terceiros, nem quem é o técnico responsável, nem notas
-internas). Se isso for uma preocupação real para o seu órgão, considere
-tornar o contato obrigatório de novo (reverta a mudança da seção anterior
-sobre contato opcional).
+andamento do próprio chamado. A consulta pública usa **protocolo + código de
+acesso de 4 dígitos** (`access_pin`, gerado aleatoriamente na criação do
+chamado, independente do protocolo). Isso resolve o problema do protocolo
+ser sequencial/previsível: mesmo sabendo o protocolo de um chamado vizinho,
+são 10.000 combinações de PIN para tentar — inviável por tentativa e erro,
+ainda mais combinado com o rate-limit da rota (ver seção abaixo). O contato
+(e-mail/telefone) continua sendo coletado, mas não é mais usado como
+mecanismo de autorização da consulta.
 
 A "jornada visual" (`components/StatusJourney.tsx`) traduz a máquina de
-estados real do sistema (seção 3 da especificação) em 5 etapas amigáveis
-para quem não é da TI: Recebido, Em atendimento, Resolvido e
-Concluído — com uma mensagem tranquilizadora em cada uma. Chamados
-cancelados têm uma tela própria, fora dessa jornada.
+estados real do sistema (seção 3 da especificação) em 4 etapas amigáveis
+para quem não é da TI: Recebido, Em atendimento, Resolvido e Concluído —
+com uma mensagem tranquilizadora em cada uma. Chamados cancelados têm uma
+tela própria, fora dessa jornada.
+
+## Segurança de conta (Técnico/Admin)
+
+- **Troca obrigatória de senha no primeiro acesso**: toda conta nova criada
+  pelo Admin (`profiles.must_change_password = true` por padrão) é forçada
+  a trocar a senha antes de usar o sistema (`/change-password`), verificado
+  no `middleware.ts`. Contas que já existiam antes desta versão **não** são
+  forçadas de surpresa (a migração `0009` marca todo mundo que já existia
+  como `false`).
+- **"Esqueci minha senha"**: link na tela de login (`/forgot-password`) usa
+  o fluxo padrão do Supabase Auth (`resetPasswordForEmail` + link por
+  e-mail). Em desenvolvimento local com a CLI, os e-mails não saem de
+  verdade — abra `http://127.0.0.1:54324` (Inbucket, e-mail de teste do
+  Supabase local) para ver o link gerado. Em produção, o Supabase envia de
+  verdade (com um limite baixo de e-mails/hora no plano gratuito — se isso
+  for um problema, configure um provedor SMTP próprio no painel do
+  Supabase, em **Authentication → Settings → SMTP**).
+
+## Proteção contra abuso nas rotas públicas
+
+- **Rate-limit por IP** (`lib/rateLimit.ts`, tabela `public_request_log`):
+  abertura de chamado (5 a cada 30 min), consulta de andamento (15 a cada
+  10 min) e upload de anexo (20 a cada 30 min). É uma proteção "boa o
+  suficiente" para uso interno — não é infalível (alguém pode trocar de IP),
+  mas encarece bastante um ataque automatizado. Em desenvolvimento local,
+  como o navegador não envia `x-forwarded-for`, todo tráfego local cai no
+  mesmo "IP" (`unknown`) — não é um bug, é só como esses cabeçalhos
+  funcionam (o Vercel os preenche automaticamente em produção).
+- **Captcha opcional (Cloudflare Turnstile)**: se `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+  e `TURNSTILE_SECRET_KEY` estiverem configuradas (crie gratuitamente em
+  [dash.cloudflare.com](https://dash.cloudflare.com/?to=/:account/turnstile)),
+  o formulário `/solicitar` exibe o desafio e a API verifica o token antes
+  de criar o chamado. Sem essas variáveis, o captcha simplesmente não
+  aparece — não é obrigatório para o sistema funcionar.
+
+## Anexos
+
+Upload de arquivos (imagens, PDF, Word, Excel, texto) em três lugares:
+formulário público (`/solicitar`), registro interno (`/tickets/new`) e na
+própria tela de detalhe do chamado. Limites do MVP (seção 16 da
+especificação): até 5 arquivos por chamado, 10MB cada, lista fixa de tipos
+permitidos (`services/ticket/attachmentService.ts`).
+
+- **Armazenamento**: bucket privado `ticket-attachments` no Supabase
+  Storage — nunca público. Download sempre via link assinado de 5 minutos
+  (`/api/tickets/[id]/attachments/[attachmentId]/download`), nunca URL
+  direta.
+- **Upload no formulário público**: como quem preenche `/solicitar` não tem
+  sessão, o upload logo após a criação do chamado é autorizado pelo PIN de
+  4 dígitos daquele chamado específico (não só pelo id na URL).
+- **Limite prático em produção (Vercel)**: o corpo de uma requisição para
+  uma Serverless Function tem um teto (por volta de 4,5MB no plano
+  gratuito da Vercel, dependendo da configuração) — menor que os 10MB
+  validados aqui. Ou seja: **em produção na Vercel, arquivos grandes podem
+  ser rejeitados pela própria plataforma antes mesmo de chegar na
+  validação do sistema.** Se isso for um problema real, considere baixar
+  `MAX_ATTACHMENT_SIZE_BYTES` em `services/ticket/attachmentService.ts`
+  para um valor mais seguro (ex.: 4MB), ou fazer upload direto do
+  navegador para o Supabase Storage (contornando o servidor) — não
+  implementado nesta versão, para manter o fluxo mais simples de entender.
+- **Quanto isso consome do plano gratuito do Supabase**: ver a explicação
+  detalhada mais abaixo.
+
+### Quanto os anexos consomem do plano gratuito do Supabase
+
+Números do plano gratuito (checados em 2026): **1 GB de armazenamento de
+arquivos**, **5 GB de tráfego de saída (egress) por mês**, e um limite de
+**50MB por arquivo enviado** (bem acima do limite de 10MB que este projeto
+já aplica).
+
+Uma conta aproximada para uma equipe de TI pequena:
+
+- Suponha ~150 chamados/mês, dos quais uns 40% vêm com 1 anexo (a maioria
+  prints de tela, algum PDF) — isso dá **~60 arquivos novos por mês**.
+- Print de tela típico: 200KB–1,5MB. PDF de nota fiscal/documento: algumas
+  centenas de KB a poucos MB. Usando uma média conservadora de **1MB por
+  arquivo**, são **~60MB de armazenamento novo por mês**.
+- Nesse ritmo, os **1GB gratuitos** levariam **mais de 1 ano e meio** para
+  encher (e isso sem nunca apagar chamado antigo nenhum).
+- **Egress (a parte que costuma pesar mais)**: cada vez que alguém *baixa*
+  um anexo, isso conta como egress. Se cada anexo for baixado em média 2–3
+  vezes ao longo da vida do chamado (o técnico abre pra ver, talvez reabra
+  depois), isso dá uns 120–180MB de egress/mês só com anexos — bem dentro
+  dos 5GB/mês do plano gratuito, que já são compartilhados com todo o
+  resto do sistema (chamadas de API, o polling da lista de chamados, etc.).
+
+**Conclusão prática**: para o volume esperado de uma equipe de TI pequena/
+média de um órgão público, os anexos sozinhos dificilmente vão te tirar do
+plano gratuito — o gargalo mais provável, se acontecer, seria o *egress*
+total do sistema (anexos + todas as chamadas de API somadas), não o
+armazenamento em si. Se o órgão for grande (milhares de chamados/mês) ou
+se anexos maiores (vídeos, por exemplo) virarem comuns, vale monitorar o
+uso no painel do Supabase (**Project Settings → Usage**) e considerar o
+plano pago com antecedência, antes de bater no limite.
 
 ## Testes recomendados antes de usar em produção
 
@@ -309,3 +413,9 @@ projeto:
 - Cálculo de SLA com feriados/fins de semana (`services/ticket/slaCalculator.ts`).
 - Políticas de RLS com usuários de cada papel (Solicitante não deve ver
   chamado de outro; Técnico não deve ver chamado de outra equipe).
+- Validação de anexos (`services/ticket/attachmentService.ts`): tipo de
+  arquivo não permitido, arquivo acima do limite, e o limite de 5 anexos
+  por chamado.
+- Rate-limit (`lib/rateLimit.ts`): confirmar que o bloqueio realmente
+  ativa após o número configurado de tentativas, e libera depois da janela
+  de tempo.

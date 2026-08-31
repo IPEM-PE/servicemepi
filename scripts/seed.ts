@@ -47,7 +47,7 @@ async function main() {
   console.log("Administrador criado com sucesso.");
   console.log(`  E-mail: ${email}`);
   console.log(`  Senha:  ${password}`);
-  console.log("Troque a senha após o primeiro login.");
+  console.log("O sistema vai pedir para trocar essa senha já no primeiro login.");
 }
 
 main();

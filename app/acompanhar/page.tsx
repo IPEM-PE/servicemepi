@@ -25,13 +25,13 @@ const POLL_MS = 15000;
 
 export default function AcompanharPage() {
   const [protocol, setProtocol] = useState("");
-  const [contact, setContact] = useState("");
+  const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ticket, setTicket] = useState<TicketSummary | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
 
-  const lastQueryRef = useRef<{ protocol: string; contact: string } | null>(null);
+  const lastQueryRef = useRef<{ protocol: string; pin: string } | null>(null);
 
   const lookup = useCallback(async (opts: { silent?: boolean } = {}) => {
     const query = lastQueryRef.current;
@@ -60,7 +60,7 @@ export default function AcompanharPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    lastQueryRef.current = { protocol: protocol.trim(), contact: contact.trim() };
+    lastQueryRef.current = { protocol: protocol.trim(), pin: pin.trim() };
     await lookup();
   }
 
@@ -78,7 +78,7 @@ export default function AcompanharPage() {
         <div className="mb-6 text-center">
           <p className="font-display text-2xl tracking-tight text-ink">Acompanhar chamado</p>
           <p className="mt-1 text-sm text-low">
-            Informe o protocolo que você recebeu ao abrir o chamado.{" "}
+            Informe o protocolo e o código de acesso que você recebeu ao abrir o chamado.{" "}
             <Link href="/solicitar" className="text-accent underline">
               Ainda não abriu um chamado?
             </Link>
@@ -98,9 +98,17 @@ export default function AcompanharPage() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-ink">
-              E-mail ou telefone <span className="text-low">(se você informou ao abrir)</span>
+              Código de acesso <span className="text-low">(4 dígitos)</span>
             </label>
-            <input className="input" value={contact} onChange={(e) => setContact(e.target.value)} />
+            <input
+              className="input font-mono"
+              required
+              maxLength={4}
+              inputMode="numeric"
+              placeholder="0000"
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+            />
           </div>
           {error && <p className="text-sm text-critical">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full">

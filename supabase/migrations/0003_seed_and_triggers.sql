@@ -59,3 +59,16 @@ insert into sla_policies (priority, response_minutes, resolution_minutes) values
   ('ALTA', 60, 480),
   ('NORMAL', 240, 2880),
   ('BAIXA', 1440, 7200);
+
+-- =========================================================
+-- Bucket de armazenamento dos anexos (privado — nunca público)
+-- =========================================================
+-- Todo upload/download passa pela API do sistema usando a service_role
+-- (ver app/api/**/attachments/**), então não é necessário criar políticas
+-- de RLS em storage.objects: o controle de acesso é feito na própria rota
+-- (checa se o usuário é staff, ou se o protocolo+PIN batem, antes de gerar
+-- a signed URL ou aceitar o upload).
+
+insert into storage.buckets (id, name, public)
+values ('ticket-attachments', 'ticket-attachments', false)
+on conflict (id) do nothing;

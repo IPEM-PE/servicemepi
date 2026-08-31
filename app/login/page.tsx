@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -51,7 +52,12 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-ink">Senha</label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="block text-sm font-medium text-ink">Senha</label>
+              <Link href="/forgot-password" className="text-xs text-accent underline">
+                Esqueci minha senha
+              </Link>
+            </div>
             <input
               type="password"
               required

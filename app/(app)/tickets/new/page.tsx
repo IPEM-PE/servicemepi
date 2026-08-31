@@ -27,6 +27,7 @@ export default function NewTicketPage() {
   const [subcategoryId, setSubcategoryId] = useState("");
   const [priority, setPriority] = useState<"CRITICA" | "ALTA" | "NORMAL" | "BAIXA">("NORMAL");
   const [assetTag, setAssetTag] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -71,6 +72,13 @@ export default function NewTicketPage() {
     }
 
     const { ticket } = await res.json();
+
+    for (const file of files) {
+      const form = new FormData();
+      form.append("file", file);
+      await fetch(`/api/tickets/${ticket.id}/attachments`, { method: "POST", body: form });
+    }
+
     router.push(`/tickets/${ticket.id}`);
   }
 
@@ -211,6 +219,20 @@ export default function NewTicketPage() {
             Patrimônio/equipamento (opcional)
           </label>
           <input className="input" value={assetTag} onChange={(e) => setAssetTag(e.target.value)} />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-ink">
+            Anexos <span className="text-low">(opcional — prints, fotos, PDF)</span>
+          </label>
+          <input
+            type="file"
+            multiple
+            accept=".png,.jpg,.jpeg,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.log"
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+            className="block w-full text-sm text-ink file:mr-3 file:rounded-sm file:border-0 file:bg-ink file:px-3 file:py-2 file:text-sm file:text-white"
+          />
+          <p className="mt-1 text-xs text-low">Até 5 arquivos, 10MB cada.</p>
         </div>
 
         {error && <p className="text-sm text-critical">{error}</p>}

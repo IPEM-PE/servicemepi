@@ -47,6 +47,7 @@ export interface AssignedTechnician {
 export interface Ticket {
   id: string;
   protocol: string;
+  access_pin: string;
   title: string;
   description: string;
   category_id: string;

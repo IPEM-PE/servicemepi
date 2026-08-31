@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StatusJourney } from "@/components/StatusJourney";
 
@@ -15,6 +15,10 @@ interface Department {
   name: string;
 }
 
+const MAX_FILES = 5;
+const MAX_FILE_SIZE_MB = 10;
+const ACCEPTED_EXTENSIONS = ".png,.jpg,.jpeg,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.log";
+
 export default function SolicitarPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -26,9 +30,15 @@ export default function SolicitarPage() {
   const [categoryId, setCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
   const [priority, setPriority] = useState<"NORMAL" | "ALTA">("NORMAL");
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [protocol, setProtocol] = useState<string | null>(null);
+  const [result, setResult] = useState<{ protocol: string; accessPin: string } | null>(null);
+  const [attachmentWarning, setAttachmentWarning] = useState<string | null>(null);
+
+  const turnstileRef = useRef<HTMLDivElement>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   useEffect(() => {
     fetch("/api/categories?active=1")
@@ -39,12 +49,59 @@ export default function SolicitarPage() {
       .then((d) => setDepartments(d.departments ?? []));
   }, []);
 
+  // Carrega o widget do Cloudflare Turnstile só se o site key estiver
+  // configurado (NEXT_PUBLIC_TURNSTILE_SITE_KEY) — sem isso, o formulário
+  // funciona normalmente sem captcha.
+  useEffect(() => {
+    if (!turnstileSiteKey) return;
+
+    const scriptId = "turnstile-script";
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement("script");
+      script.id = scriptId;
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      script.async = true;
+      document.body.appendChild(script);
+    }
+
+    let rendered = false;
+    const interval = setInterval(() => {
+      const turnstile = (window as any).turnstile;
+      if (turnstile && turnstileRef.current && !rendered) {
+        rendered = true;
+        turnstile.render(turnstileRef.current, {
+          sitekey: turnstileSiteKey,
+          callback: (token: string) => setTurnstileToken(token),
+        });
+        clearInterval(interval);
+      }
+    }, 300);
+
+    return () => clearInterval(interval);
+  }, [turnstileSiteKey]);
+
   const selectedCategory = categories.find((c) => c.id === categoryId);
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(e.target.files ?? []);
+    if (chosen.length > MAX_FILES) {
+      setError(`Escolha no máximo ${MAX_FILES} arquivos.`);
+      return;
+    }
+    const tooBig = chosen.find((f) => f.size > MAX_FILE_SIZE_MB * 1024 * 1024);
+    if (tooBig) {
+      setError(`"${tooBig.name}" passa de ${MAX_FILE_SIZE_MB}MB. Escolha um arquivo menor.`);
+      return;
+    }
+    setError(null);
+    setFiles(chosen);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setAttachmentWarning(null);
 
     const res = await fetch("/api/public/tickets", {
       method: "POST",
@@ -58,31 +115,62 @@ export default function SolicitarPage() {
         category_id: categoryId,
         subcategory_id: subcategoryId || null,
         priority,
+        turnstile_token: turnstileToken ?? undefined,
       }),
     });
 
-    setLoading(false);
-
     if (!res.ok) {
       const data = await res.json();
+      setLoading(false);
       setError(typeof data.error === "string" ? data.error : "Verifique os campos e tente novamente.");
       return;
     }
 
     const data = await res.json();
-    setProtocol(data.protocol);
+
+    // Envia os anexos depois que o chamado já existe. Não bloqueia a tela
+    // de sucesso se algum anexo falhar — só avisa.
+    if (files.length > 0) {
+      let failed = 0;
+      for (const file of files) {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("pin", data.access_pin);
+        const uploadRes = await fetch(`/api/public/tickets/${data.id}/attachments`, {
+          method: "POST",
+          body: form,
+        });
+        if (!uploadRes.ok) failed += 1;
+      }
+      if (failed > 0) {
+        setAttachmentWarning(
+          `${failed} de ${files.length} anexo(s) não foram enviados. O chamado foi registrado normalmente.`
+        );
+      }
+    }
+
+    setLoading(false);
+    setResult({ protocol: data.protocol, accessPin: data.access_pin });
   }
 
-  if (protocol) {
+  if (result) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
         <div className="card w-full max-w-md text-center">
           <p className="mb-1 text-sm text-low">Chamado registrado</p>
-          <p className="mb-4 font-mono text-2xl text-ink">{protocol}</p>
-          <p className="mb-6 text-sm text-low">
-            Guarde este protocolo. Se você informou e-mail ou telefone, a equipe de TI pode
-            entrar em contato por lá; caso contrário, acompanhe o andamento pelo protocolo.
+          <p className="mb-1 font-mono text-2xl text-ink">{result.protocol}</p>
+          <p className="mb-4 text-sm text-low">
+            Código de acesso: <span className="font-mono font-medium text-ink">{result.accessPin}</span>
           </p>
+          <p className="mb-6 text-sm text-low">
+            Guarde os dois — protocolo <strong>e</strong> código de acesso — para acompanhar o
+            andamento em <span className="font-mono">/acompanhar</span>. Se você informou e-mail ou
+            telefone, a equipe de TI também pode entrar em contato por lá.
+          </p>
+
+          {attachmentWarning && (
+            <p className="mb-4 rounded-sm bg-amber-50 p-3 text-xs text-amber-800">{attachmentWarning}</p>
+          )}
 
           <StatusJourney status="NOVO" />
 
@@ -231,6 +319,24 @@ export default function SolicitarPage() {
               placeholder="Descreva o problema, quando começou e o que já foi tentado"
             />
           </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              Anexos <span className="text-low">(opcional — prints, fotos, PDF)</span>
+            </label>
+            <input
+              type="file"
+              multiple
+              accept={ACCEPTED_EXTENSIONS}
+              onChange={handleFileChange}
+              className="block w-full text-sm text-ink file:mr-3 file:rounded-sm file:border-0 file:bg-ink file:px-3 file:py-2 file:text-sm file:text-white"
+            />
+            <p className="mt-1 text-xs text-low">
+              Até {MAX_FILES} arquivos, {MAX_FILE_SIZE_MB}MB cada. Imagens, PDF, Word, Excel ou texto.
+            </p>
+          </div>
+
+          {turnstileSiteKey && <div ref={turnstileRef} className="flex justify-center" />}
 
           {error && <p className="text-sm text-critical">{error}</p>}
 

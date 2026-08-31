@@ -26,6 +26,9 @@ create table profiles (
   email text unique not null,
   department_id uuid references departments (id),
   is_active boolean not null default true,
+  -- true para toda conta nova (criada pelo Admin) — força a troca da senha
+  -- provisória no primeiro acesso (ver /change-password).
+  must_change_password boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -99,12 +102,28 @@ end;
 $$;
 
 -- =========================================================
+-- Código de acesso do chamado (PIN de 4 dígitos)
+-- =========================================================
+-- Usado junto com o protocolo para autorizar a consulta pública em
+-- /acompanhar — o protocolo sozinho é sequencial (previsível), então o PIN
+-- aleatório evita que alguém "adivinhe" o andamento de chamados de outras
+-- pessoas só incrementando o número do protocolo.
+
+create or replace function generate_access_pin()
+returns text
+language sql
+as $$
+  select lpad((floor(random() * 10000))::int::text, 4, '0');
+$$;
+
+-- =========================================================
 -- Chamados
 -- =========================================================
 
 create table tickets (
   id uuid primary key default gen_random_uuid(),
   protocol text unique not null default next_ticket_protocol(),
+  access_pin text not null default generate_access_pin(),
   title text not null check (char_length(title) between 5 and 120),
   description text not null check (char_length(description) between 10 and 2000),
   category_id uuid not null references categories (id),
@@ -238,6 +257,22 @@ create table admin_audit_log (
   to_value text,
   created_at timestamptz not null default now()
 );
+
+-- =========================================================
+-- Log de requisições públicas (anti-abuso)
+-- =========================================================
+-- Usado apenas pela service_role (nunca por usuário comum) para limitar
+-- quantas vezes um mesmo IP pode chamar as rotas públicas (abertura de
+-- chamado e consulta de andamento) em uma janela de tempo — ver lib/rateLimit.ts.
+
+create table public_request_log (
+  id uuid primary key default gen_random_uuid(),
+  ip text not null,
+  endpoint text not null,
+  created_at timestamptz not null default now()
+);
+
+create index idx_public_request_log_lookup on public_request_log (ip, endpoint, created_at);
 
 -- =========================================================
 -- updated_at automático

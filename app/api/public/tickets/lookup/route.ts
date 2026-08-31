@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 const schema = z.object({
   protocol: z.string().min(3).max(40),
-  contact: z.string().max(120).optional(),
+  pin: z.string().min(4).max(4),
 });
 
 // Rota pública (sem login) — usada pela tela /acompanhar. Devolve só o
@@ -13,42 +14,44 @@ const schema = z.object({
 // e-mail/telefone de terceiros, quem é o técnico responsável, notas
 // internas, nem qualquer outro chamado além do consultado.
 //
-// Proteção contra "adivinhar o protocolo": se o chamado tiver contato
-// cadastrado, é obrigatório informá-lo corretamente para ver o andamento.
-// Chamados sem contato cadastrado (campo é opcional) ficam com essa camada
-// de proteção mais fraca — é um trade-off aceitável para um sistema interno
-// de baixa sensibilidade, mas fica registrado aqui para quem for evoluir.
+// Autorização: protocolo + PIN de 4 dígitos gerado na criação do chamado
+// (o protocolo sozinho é sequencial/previsível — o PIN cobre essa lacuna
+// sem depender do contato, que é opcional).
 export async function POST(request: NextRequest) {
+  // Limite mais generoso que o de criação de chamado (para não travar
+  // quem erra o PIN de boa-fé), mas ainda assim baixo o bastante para
+  // tornar inviável testar as 10.000 combinações de PIN por força bruta.
+  const allowed = await checkRateLimit(request, "lookup_ticket", { maxAttempts: 15, windowMinutes: 10 });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo." },
+      { status: 429 }
+    );
+  }
+
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe um protocolo válido." }, { status: 422 });
+    return NextResponse.json({ error: "Informe o protocolo e o código de acesso (4 dígitos)." }, { status: 422 });
   }
 
   const protocol = parsed.data.protocol.trim().toUpperCase();
-  const contact = parsed.data.contact?.trim().toLowerCase();
+  const pin = parsed.data.pin.trim();
 
   const admin = createAdminClient();
 
   const { data: ticket, error } = await admin
     .from("tickets")
     .select(
-      "id, protocol, title, status, priority, created_at, resolved_at, closed_at, requester_contact, categories(name), subcategories(name), departments(name)"
+      "id, protocol, title, status, priority, access_pin, created_at, resolved_at, closed_at, categories(name), subcategories(name), departments(name)"
     )
     .eq("protocol", protocol)
     .maybeSingle();
 
-  if (error || !ticket) {
-    return NextResponse.json({ error: "Não encontramos nenhum chamado com esse protocolo." }, { status: 404 });
-  }
-
-  if (ticket.requester_contact) {
-    const matches = contact && ticket.requester_contact.trim().toLowerCase() === contact;
-    if (!matches) {
-      return NextResponse.json(
-        { error: "Protocolo encontrado, mas o e-mail/telefone não confere. Confira e tente novamente." },
-        { status: 403 }
-      );
-    }
+  if (error || !ticket || ticket.access_pin !== pin) {
+    return NextResponse.json(
+      { error: "Protocolo ou código de acesso incorretos. Confira e tente novamente." },
+      { status: 404 }
+    );
   }
 
   const [{ data: comments }, { data: history }] = await Promise.all([
