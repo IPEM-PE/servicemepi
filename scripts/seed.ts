@@ -1,6 +1,7 @@
 // Cria o primeiro usuário Administrador do Service MEPI.
 // Uso: pnpm seed  (lê SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD do .env.local)
-import "dotenv/config";
+import { config } from "dotenv";
+config({ path: ".env.local" });
 import { createClient } from "@supabase/supabase-js";
 
 async function main() {
@@ -9,22 +10,33 @@ async function main() {
   const email = process.env.SEED_ADMIN_EMAIL;
   const password = process.env.SEED_ADMIN_PASSWORD;
 
-  if (!url || !serviceKey || !email || !password) {
-    console.error(
-      "Defina NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SEED_ADMIN_EMAIL e SEED_ADMIN_PASSWORD em .env.local"
-    );
+  const missing = Object.entries({
+    NEXT_PUBLIC_SUPABASE_URL: url,
+    SUPABASE_SERVICE_ROLE_KEY: serviceKey,
+    SEED_ADMIN_EMAIL: email,
+    SEED_ADMIN_PASSWORD: password,
+  })
+    .filter(([, value]) => !value)
+    .map(([key]) => key);
+
+  if (missing.length > 0) {
+    console.error(`Faltando em .env.local: ${missing.join(", ")}`);
+    console.error("Confira se o arquivo .env.local existe na raiz do projeto e se essas variáveis estão preenchidas.");
     process.exit(1);
+    return;
   }
 
-  const admin = createClient(url, serviceKey, {
+  const admin = createClient(url as string, serviceKey as string, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  const adminEmail = email as string;
+  const adminPassword = password as string;
 
-  console.log(`Criando administrador ${email}...`);
+  console.log(`Criando administrador ${adminEmail}...`);
 
   const { data: created, error } = await admin.auth.admin.createUser({
-    email,
-    password,
+    email: adminEmail,
+    password: adminPassword,
     email_confirm: true,
     user_metadata: { full_name: "Administrador Service MEPI" },
   });
@@ -45,8 +57,8 @@ async function main() {
   await admin.from("user_roles").insert({ user_id: userId, role_id: adminRole.id });
 
   console.log("Administrador criado com sucesso.");
-  console.log(`  E-mail: ${email}`);
-  console.log(`  Senha:  ${password}`);
+  console.log(`  E-mail: ${adminEmail}`);
+  console.log(`  Senha:  ${adminPassword}`);
   console.log("O sistema vai pedir para trocar essa senha já no primeiro login.");
 }
 
