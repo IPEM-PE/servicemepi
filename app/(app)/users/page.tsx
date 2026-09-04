@@ -18,11 +18,16 @@ export default function UsersPage() {
   const [role, setRole] = useState("technician");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<UserRow | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
 
   async function load() {
     const res = await fetch("/api/users");
     const data = await res.json();
     setUsers(data.users ?? []);
+    setCurrentUserId(data.current_user_id ?? null);
   }
 
   useEffect(() => {
@@ -49,6 +54,47 @@ export default function UsersPage() {
     setPassword("");
     setRole("technician");
     load();
+  }
+
+  async function resetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!passwordTarget) return;
+    setActionBusy(passwordTarget.id);
+    setError(null);
+    const res = await fetch("/api/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "reset_password", user_id: passwordTarget.id, password: newPassword }),
+    });
+    setActionBusy(null);
+    if (!res.ok) {
+      const data = await res.json();
+      setError(typeof data.error === "string" ? data.error : "Não foi possível redefinir a senha.");
+      return;
+    }
+    setNewPassword("");
+    setPasswordTarget(null);
+  }
+
+  async function deleteUser(target: UserRow) {
+    if (!window.confirm(`Excluir permanentemente a conta de ${target.full_name}? Esta ação não pode ser desfeita.`)) {
+      return;
+    }
+
+    setActionBusy(target.id);
+    setError(null);
+    const res = await fetch("/api/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete", user_id: target.id }),
+    });
+    setActionBusy(null);
+    if (!res.ok) {
+      const data = await res.json();
+      setError(typeof data.error === "string" ? data.error : "Não foi possível excluir o usuário.");
+      return;
+    }
+    await load();
   }
 
   return (
@@ -100,13 +146,49 @@ export default function UsersPage() {
         </button>
       </form>
 
+      {passwordTarget && (
+        <form onSubmit={resetPassword} className="card mb-6 space-y-3">
+          <div>
+            <p className="text-sm font-medium text-ink">Redefinir senha de {passwordTarget.full_name}</p>
+            <p className="mt-1 text-xs text-low">
+              Defina uma senha provisória. A pessoa será obrigada a trocá-la no próximo login.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              className="input"
+              type="text"
+              minLength={8}
+              required
+              placeholder="Nova senha provisória"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <button type="submit" disabled={actionBusy === passwordTarget.id} className="btn-primary shrink-0">
+              {actionBusy === passwordTarget.id ? "Salvando..." : "Redefinir senha"}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary shrink-0"
+              onClick={() => {
+                setPasswordTarget(null);
+                setNewPassword("");
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+
       <div className="card overflow-x-auto !p-0">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
             <tr>
               <th className="px-4 py-3">Nome</th>
               <th className="px-4 py-3">E-mail</th>
               <th className="px-4 py-3">Papéis</th>
+              <th className="px-4 py-3">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -115,6 +197,29 @@ export default function UsersPage() {
                 <td className="px-4 py-3 text-ink">{u.full_name}</td>
                 <td className="px-4 py-3 text-low">{u.email}</td>
                 <td className="px-4 py-3 text-low">{u.roles.join(", ")}</td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => {
+                        setPasswordTarget(u);
+                        setNewPassword("");
+                      }}
+                    >
+                      Redefinir senha
+                    </button>
+                    <button
+                      type="button"
+                      disabled={u.id === currentUserId || actionBusy === u.id}
+                      className={`btn-delete ${u.id === currentUserId ? "btn-delete-disabled" : ""}`}
+                      onClick={() => deleteUser(u)}
+                      title={u.id === currentUserId ? "Você não pode excluir a própria conta." : undefined}
+                    >
+                      {actionBusy === u.id ? "Excluindo..." : "Excluir"}
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
