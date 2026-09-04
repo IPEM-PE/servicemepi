@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { StatusJourney } from "@/components/StatusJourney";
+import { useRouter } from "next/navigation";
 
 interface Category {
   id: string;
@@ -23,7 +23,6 @@ export default function SolicitarPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [requesterName, setRequesterName] = useState("");
-  const [requesterContact, setRequesterContact] = useState("");
   const [departmentId, setDepartmentId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -33,8 +32,7 @@ export default function SolicitarPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ protocol: string; accessPin: string } | null>(null);
-  const [attachmentWarning, setAttachmentWarning] = useState<string | null>(null);
+  const router = useRouter();
 
   const turnstileRef = useRef<HTMLDivElement>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -101,14 +99,12 @@ export default function SolicitarPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setAttachmentWarning(null);
 
     const res = await fetch("/api/public/tickets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         requester_name: requesterName,
-        requester_contact: requesterContact.trim() || null,
         department_id: departmentId,
         title,
         description,
@@ -130,6 +126,7 @@ export default function SolicitarPage() {
 
     // Envia os anexos depois que o chamado já existe. Não bloqueia a tela
     // de sucesso se algum anexo falhar — só avisa.
+    let attachmentWarning: string | null = null;
     if (files.length > 0) {
       let failed = 0;
       for (const file of files) {
@@ -143,48 +140,17 @@ export default function SolicitarPage() {
         if (!uploadRes.ok) failed += 1;
       }
       if (failed > 0) {
-        setAttachmentWarning(
-          `${failed} de ${files.length} anexo(s) não foram enviados. O chamado foi registrado normalmente.`
-        );
+        attachmentWarning = `${failed} de ${files.length} anexo(s) não foram enviados. O chamado foi registrado normalmente.`;
       }
     }
 
-    setLoading(false);
-    setResult({ protocol: data.protocol, accessPin: data.access_pin });
-  }
-
-  if (result) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
-        <div className="card w-full max-w-md text-center">
-          <p className="mb-1 text-sm text-low">Chamado registrado</p>
-          <p className="mb-1 font-mono text-2xl text-ink">{result.protocol}</p>
-          <p className="mb-4 text-sm text-low">
-            Código de acesso: <span className="font-mono font-medium text-ink">{result.accessPin}</span>
-          </p>
-          <p className="mb-6 text-sm text-low">
-            Guarde os dois — protocolo <strong>e</strong> código de acesso — para acompanhar o
-            andamento em <span className="font-mono">/acompanhar</span>. Se você informou e-mail ou
-            telefone, a equipe de TI também pode entrar em contato por lá.
-          </p>
-
-          {attachmentWarning && (
-            <p className="mb-4 rounded-sm bg-amber-50 p-3 text-xs text-amber-800">{attachmentWarning}</p>
-          )}
-
-          <StatusJourney status="NOVO" />
-
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <Link href="/acompanhar" className="btn-primary flex-1">
-              Acompanhar este chamado
-            </Link>
-            <button className="btn-secondary flex-1" onClick={() => window.location.reload()}>
-              Abrir outro chamado
-            </button>
-          </div>
-        </div>
-      </div>
+    // O PIN não vai para a URL nem fica salvo de forma permanente: ele vale
+    // apenas nesta aba para abrir o acompanhamento logo após a solicitação.
+    sessionStorage.setItem(
+      "service-mepi:last-ticket",
+      JSON.stringify({ protocol: data.protocol, pin: data.access_pin, attachmentWarning })
     );
+    router.replace("/acompanhar");
   }
 
   return (
@@ -193,8 +159,8 @@ export default function SolicitarPage() {
         <div className="mb-6 text-center">
           <p className="font-display text-2xl tracking-tight text-ink">Suporte de TI</p>
           <p className="mt-1 text-sm text-low">
-            Descreva o problema abaixo. Você não precisa de login — a equipe entra em contato
-            pelo e-mail ou telefone informado.
+            Descreva o problema abaixo. Você não precisa de login — depois de enviar, a comunicação
+            com a equipe de TI acontece por aqui.
           </p>
           <p className="mt-2 text-sm">
             <Link href="/acompanhar" className="text-accent underline">
@@ -204,28 +170,15 @@ export default function SolicitarPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="card space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-ink">Seu nome</label>
-              <input
-                className="input"
-                required
-                minLength={2}
-                value={requesterName}
-                onChange={(e) => setRequesterName(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-ink">
-                E-mail ou telefone <span className="text-low">(opcional)</span>
-              </label>
-              <input
-                className="input"
-                value={requesterContact}
-                onChange={(e) => setRequesterContact(e.target.value)}
-                placeholder="voce@orgao.gov.br"
-              />
-            </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">Seu nome</label>
+            <input
+              className="input"
+              required
+              minLength={2}
+              value={requesterName}
+              onChange={(e) => setRequesterName(e.target.value)}
+            />
           </div>
 
           <div>

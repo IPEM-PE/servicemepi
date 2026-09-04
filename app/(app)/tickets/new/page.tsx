@@ -19,7 +19,6 @@ export default function NewTicketPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [requesterName, setRequesterName] = useState("");
-  const [requesterContact, setRequesterContact] = useState("");
   const [departmentId, setDepartmentId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -52,7 +51,6 @@ export default function NewTicketPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         requester_name: requesterName,
-        requester_contact: requesterContact.trim() || null,
         department_id: departmentId,
         title,
         description,
@@ -95,27 +93,15 @@ export default function NewTicketPage() {
       </p>
 
       <form onSubmit={handleSubmit} className="card space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">Nome do solicitante</label>
-            <input
-              className="input"
-              required
-              minLength={2}
-              value={requesterName}
-              onChange={(e) => setRequesterName(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              E-mail ou telefone <span className="text-low">(opcional)</span>
-            </label>
-            <input
-              className="input"
-              value={requesterContact}
-              onChange={(e) => setRequesterContact(e.target.value)}
-            />
-          </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-ink">Nome do solicitante</label>
+          <input
+            className="input"
+            required
+            minLength={2}
+            value={requesterName}
+            onChange={(e) => setRequesterName(e.target.value)}
+          />
         </div>
 
         <div>
