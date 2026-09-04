@@ -12,42 +12,60 @@ const schema = z.object({
   role: z.enum(["technician", "admin"]),
 });
 
-export async function GET() {
+const userActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("reset_password"),
+    user_id: z.string().uuid(),
+    password: z.string().min(8),
+  }),
+  z.object({
+    action: z.literal("delete"),
+    user_id: z.string().uuid(),
+  }),
+]);
+
+async function requireAdmin() {
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-
-  const { data: profiles } = await supabase
-    .from("profiles")
-    .select("*, user_roles(roles(name))")
-    .order("full_name");
-
-  return NextResponse.json({
-    users: (profiles ?? []).map((p: any) => ({
-      ...p,
-      roles: p.user_roles.map((ur: any) => ur.roles.name),
-    })),
-  });
-}
-
-export async function POST(request: NextRequest) {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  if (!user) return { error: NextResponse.json({ error: "Não autenticado." }, { status: 401 }) };
 
   const { data: roleRows } = await supabase
     .from("user_roles")
     .select("roles(name)")
     .eq("user_id", user.id);
-  const roles = (roleRows ?? []).map((r: any) => r.roles.name) as RoleName[];
-
+  const roles = (roleRows ?? []).map((row: any) => row.roles.name) as RoleName[];
   if (!hasRole(roles, "admin")) {
-    return NextResponse.json({ error: "Apenas administradores podem criar usuários." }, { status: 403 });
+    return { error: NextResponse.json({ error: "Apenas administradores podem gerenciar usuários." }, { status: 403 }) };
   }
+
+  return { supabase, user };
+}
+
+export async function GET() {
+  const auth = await requireAdmin();
+  if ("error" in auth) return auth.error;
+
+  const { data: profiles } = await auth.supabase
+    .from("profiles")
+    .select("*, user_roles(roles(name))")
+    .order("full_name");
+
+  return NextResponse.json({
+    current_user_id: auth.user.id,
+    users: (profiles ?? [])
+      .map((profile: any) => ({
+        ...profile,
+        roles: profile.user_roles.map((userRole: any) => userRole.roles.name),
+      }))
+      .filter((profile: any) => profile.roles.some((role: RoleName) => role === "technician" || role === "admin")),
+  });
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAdmin();
+  if ("error" in auth) return auth.error;
 
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
@@ -72,7 +90,7 @@ export async function POST(request: NextRequest) {
   }
 
   await admin.from("admin_audit_log").insert({
-    actor_id: user.id,
+    actor_id: auth.user.id,
     action: "user_created",
     entity: "profiles",
     entity_id: created.user.id,
@@ -80,4 +98,75 @@ export async function POST(request: NextRequest) {
   });
 
   return NextResponse.json({ ok: true }, { status: 201 });
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireAdmin();
+  if ("error" in auth) return auth.error;
+
+  const parsed = userActionSchema.safeParse(await request.json());
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
+
+  const admin = createAdminClient();
+  const action = parsed.data;
+  const { data: target, error: targetError } = await admin
+    .from("profiles")
+    .select("id, full_name, user_roles(roles(name))")
+    .eq("id", action.user_id)
+    .maybeSingle();
+
+  if (targetError || !target) {
+    return NextResponse.json({ error: "Usuário não encontrado." }, { status: 404 });
+  }
+
+  const targetRoles = (target.user_roles ?? []).map((userRole: any) => userRole.roles.name) as RoleName[];
+  if (!targetRoles.some((role) => role === "technician" || role === "admin")) {
+    return NextResponse.json({ error: "Somente contas da equipe podem ser gerenciadas aqui." }, { status: 400 });
+  }
+
+  if (action.action === "reset_password") {
+    const { error } = await admin.auth.admin.updateUserById(action.user_id, { password: action.password });
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    await admin.from("profiles").update({ must_change_password: true }).eq("id", action.user_id);
+    await admin.from("admin_audit_log").insert({
+      actor_id: auth.user.id,
+      action: "user_password_reset",
+      entity: "profiles",
+      entity_id: action.user_id,
+      to_value: target.full_name,
+    });
+
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action.user_id === auth.user.id) {
+    return NextResponse.json({ error: "Você não pode excluir a própria conta." }, { status: 400 });
+  }
+
+  if (targetRoles.includes("admin")) {
+    const { data: adminRole } = await admin.from("roles").select("id").eq("name", "admin").single();
+    if (adminRole) {
+      const { count } = await admin
+        .from("user_roles")
+        .select("user_id", { count: "exact", head: true })
+        .eq("role_id", adminRole.id);
+      if ((count ?? 0) <= 1) {
+        return NextResponse.json({ error: "Não é possível excluir o último administrador." }, { status: 400 });
+      }
+    }
+  }
+
+  await admin.from("admin_audit_log").insert({
+    actor_id: auth.user.id,
+    action: "user_deleted",
+    entity: "profiles",
+    entity_id: action.user_id,
+    from_value: target.full_name,
+  });
+
+  const { error } = await admin.auth.admin.deleteUser(action.user_id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  return NextResponse.json({ ok: true });
 }

@@ -60,9 +60,9 @@ export function StatusJourney({ status }: { status: TicketStatus }) {
     return (
       <div className="rounded-md border border-line bg-paper p-5 text-center">
         <p className="text-2xl">🚫</p>
-        <p className="mt-2 font-medium text-ink">Este chamado foi cancelado</p>
+        <p className="mt-2 font-medium text-ink">Este chamado foi cancelado pela equipe de TI</p>
         <p className="mt-1 text-sm text-low">
-          Se isso não devia ter acontecido, abra um novo chamado ou entre em contato com a TI.
+          Se precisar de ajuda, envie uma mensagem abaixo ou abra um novo chamado.
         </p>
       </div>
     );

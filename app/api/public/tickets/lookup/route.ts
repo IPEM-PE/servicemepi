@@ -18,17 +18,6 @@ const schema = z.object({
 // (o protocolo sozinho é sequencial/previsível — o PIN cobre essa lacuna
 // sem depender do contato, que é opcional).
 export async function POST(request: NextRequest) {
-  // Limite mais generoso que o de criação de chamado (para não travar
-  // quem erra o PIN de boa-fé), mas ainda assim baixo o bastante para
-  // tornar inviável testar as 10.000 combinações de PIN por força bruta.
-  const allowed = await checkRateLimit(request, "lookup_ticket", { maxAttempts: 15, windowMinutes: 10 });
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo." },
-      { status: 429 }
-    );
-  }
-
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ error: "Informe o protocolo e o código de acesso (4 dígitos)." }, { status: 422 });
@@ -48,6 +37,20 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
 
   if (error || !ticket || ticket.access_pin !== pin) {
+    // Consultas válidas atualizam a tela automaticamente a cada 15 s. O
+    // limite precisa incidir somente sobre credenciais inválidas; caso
+    // contrário a página ficaria congelada após alguns minutos.
+    const allowed = await checkRateLimit(request, "lookup_ticket_invalid_pin", {
+      maxAttempts: 15,
+      windowMinutes: 10,
+    });
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo." },
+        { status: 429 }
+      );
+    }
+
     return NextResponse.json(
       { error: "Protocolo ou código de acesso incorretos. Confira e tente novamente." },
       { status: 404 }
@@ -57,7 +60,7 @@ export async function POST(request: NextRequest) {
   const [{ data: comments }, { data: history }] = await Promise.all([
     admin
       .from("ticket_comments")
-      .select("body, created_at")
+      .select("body, created_at, author_name, author_type, profiles(full_name)")
       .eq("ticket_id", ticket.id)
       .eq("is_internal", false)
       .order("created_at", { ascending: true }),
@@ -82,7 +85,18 @@ export async function POST(request: NextRequest) {
       subcategory: (ticket as any).subcategories?.name ?? null,
       department: (ticket as any).departments?.name ?? null,
     },
-    comments: comments ?? [],
+    comments: (comments ?? []).map((comment: any) => {
+      const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
+      return {
+        body: comment.body,
+        created_at: comment.created_at,
+        author_name:
+          comment.author_type === "requester"
+            ? comment.author_name ?? "Solicitante"
+            : comment.author_name ?? profile?.full_name ?? "Técnico",
+        author_type: comment.author_type,
+      };
+    }),
     history: history ?? [],
   });
 }

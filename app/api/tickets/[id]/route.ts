@@ -32,7 +32,18 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     .eq("ticket_id", params.id)
     .order("created_at", { ascending: true });
 
-  return NextResponse.json({ ticket, comments, history });
+  const commentsWithAuthor = (comments ?? []).map((comment: any) => {
+    const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
+    return {
+      ...comment,
+      author_name:
+        comment.author_type === "requester"
+          ? comment.author_name ?? "Solicitante"
+          : comment.author_name ?? profile?.full_name ?? "Técnico",
+    };
+  });
+
+  return NextResponse.json({ ticket, comments: commentsWithAuthor, history });
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
