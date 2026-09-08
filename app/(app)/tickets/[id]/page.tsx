@@ -216,7 +216,6 @@ export default function TicketDetailPage() {
           </div>
           <div className="mt-2 rounded-sm bg-paper px-3 py-2 text-xs text-ink">
             Solicitante: <span className="font-medium">{ticket.requester_name}</span>
-            {ticket.requester_contact ? ` · ${ticket.requester_contact}` : " · sem contato informado"}
           </div>
         </div>
 
@@ -232,7 +231,10 @@ export default function TicketDetailPage() {
                 }`}
               >
                 <div className="mb-1 flex items-center justify-between text-xs text-low">
-                  <span className="font-medium text-ink">{c.profiles?.full_name ?? "Usuário"}</span>
+                  <span className="font-medium text-ink">
+                    {c.author_name}
+                    {c.author_type === "requester" ? " (solicitante)" : " (equipe de TI)"}
+                  </span>
                   <span>
                     {c.is_internal ? "Nota interna · " : ""}
                     {new Date(c.created_at).toLocaleString("pt-BR")}
