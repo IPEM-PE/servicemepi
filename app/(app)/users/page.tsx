@@ -198,10 +198,10 @@ export default function UsersPage() {
                 <td className="px-4 py-3 text-low">{u.email}</td>
                 <td className="px-4 py-3 text-low">{u.roles.join(", ")}</td>
                 <td className="px-4 py-3">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="text-xs text-accent underline"
+                      className="btn-primary"
                       onClick={() => {
                         setPasswordTarget(u);
                         setNewPassword("");
@@ -212,7 +212,7 @@ export default function UsersPage() {
                     <button
                       type="button"
                       disabled={u.id === currentUserId || actionBusy === u.id}
-                      className="text-xs text-critical underline disabled:cursor-not-allowed disabled:opacity-50"
+                      className={`btn-delete ${u.id === currentUserId ? "btn-delete-disabled" : ""}`}
                       onClick={() => deleteUser(u)}
                       title={u.id === currentUserId ? "Você não pode excluir a própria conta." : undefined}
                     >

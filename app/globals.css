@@ -35,3 +35,20 @@ body {
 .btn-secondary {
   @apply btn border border-line bg-white text-ink hover:bg-paper;
 }
+
+.btn-delete {
+  @apply btn border border-critical bg-critical text-white;
+}
+
+.btn-delete:hover:not(:disabled) {
+  @apply bg-white text-critical;
+}
+
+.btn-delete:disabled {
+  @apply cursor-not-allowed;
+}
+
+.btn-delete-disabled,
+.btn-delete-disabled:hover {
+  @apply border-gray-400 bg-gray-400 text-white;
+}
