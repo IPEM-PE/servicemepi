@@ -24,6 +24,13 @@ interface Comment {
 }
 
 const POLL_MS = 15000;
+const LAST_TICKET_STORAGE_KEY = "service-mepi:last-ticket";
+
+interface LastTicketSession {
+  protocol: string;
+  pin: string;
+  attachmentWarning?: string | null;
+}
 
 export default function AcompanharPage() {
   const [pin, setPin] = useState("");
@@ -65,6 +72,60 @@ export default function AcompanharPage() {
     e.preventDefault();
     lastQueryRef.current = { pin: pin.trim() };
     await lookup();
+  }
+
+  async function submitComment(e: React.FormEvent) {
+    e.preventDefault();
+    const query = lastQueryRef.current;
+    if (!query || !commentBody.trim()) return;
+
+    setSendingComment(true);
+    setError(null);
+    const res = await fetch("/api/public/tickets/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...query, body: commentBody }),
+    });
+    setSendingComment(false);
+
+    if (!res.ok) {
+      const data = await res.json();
+      setError(typeof data.error === "string" ? data.error : "Não foi possível enviar a mensagem.");
+      return;
+    }
+
+    setCommentBody("");
+    await lookup();
+  }
+
+  useEffect(() => {
+    const savedTicket = sessionStorage.getItem(LAST_TICKET_STORAGE_KEY);
+    if (!savedTicket) return;
+
+    try {
+      const session = JSON.parse(savedTicket) as LastTicketSession;
+      if (!session.protocol || !session.pin) return;
+
+      setIsRecentTicket(true);
+      setAttachmentWarning(session.attachmentWarning ?? null);
+      lastQueryRef.current = { protocol: session.protocol, pin: session.pin };
+      void lookup();
+    } catch {
+      sessionStorage.removeItem(LAST_TICKET_STORAGE_KEY);
+    }
+  }, [lookup]);
+
+  function consultAnotherTicket() {
+    sessionStorage.removeItem(LAST_TICKET_STORAGE_KEY);
+    lastQueryRef.current = null;
+    setIsRecentTicket(false);
+    setAttachmentWarning(null);
+    setTicket(null);
+    setComments([]);
+    setError(null);
+    setProtocol("");
+    setPin("");
+    setCommentBody("");
   }
 
   async function submitComment(e: React.FormEvent) {
@@ -146,11 +207,42 @@ export default function AcompanharPage() {
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             />
           </div>
-          {error && <p className="text-sm text-critical">{error}</p>}
-          <button type="submit" disabled={loading} className="btn-primary w-full">
-            {loading ? "Consultando..." : "Consultar"}
-          </button>
-        </form>
+        ) : (
+          <form onSubmit={handleSubmit} className="card mb-6 space-y-3">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">Protocolo</label>
+              <input
+                className="input font-mono"
+                required
+                placeholder="SD-2026-000001"
+                value={protocol}
+                onChange={(e) => setProtocol(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">
+                Código de acesso <span className="text-low">(4 dígitos)</span>
+              </label>
+              <input
+                className="input font-mono"
+                required
+                maxLength={4}
+                inputMode="numeric"
+                placeholder="0000"
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+              />
+            </div>
+            {error && <p className="text-sm text-critical">{error}</p>}
+            <button type="submit" disabled={loading} className="btn-primary w-full">
+              {loading ? "Consultando..." : "Consultar"}
+            </button>
+          </form>
+        )}
+
+        {attachmentWarning && (
+          <p className="mb-6 rounded-sm bg-amber-50 p-3 text-xs text-amber-800">{attachmentWarning}</p>
+        )}
 
         {ticket && (
           <div className="card space-y-6">
