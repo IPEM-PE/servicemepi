@@ -356,6 +356,11 @@ export default function TicketDetailPage() {
           {nextStatuses.length > 0 && (
             <div className="mt-4 space-y-2 border-t border-line pt-4">
               <p className="text-xs font-medium uppercase text-low">Mudar status</p>
+              {nextStatuses.some((status) => status === "RESOLVIDO" || status === "FECHADO") && (
+                <p className="text-xs text-low">
+                  Resolvido informa que a solução foi aplicada. Finalizar encerra definitivamente o chamado.
+                </p>
+              )}
               {nextStatuses.map((s) => (
                 <button
                   key={s}
@@ -363,7 +368,11 @@ export default function TicketDetailPage() {
                   disabled={busy}
                   className="btn-secondary w-full justify-start"
                 >
-                  {STATUS_LABELS[s]}
+                  {s === "RESOLVIDO"
+                    ? "Marcar como resolvido"
+                    : s === "FECHADO"
+                    ? "Finalizar chamado"
+                    : STATUS_LABELS[s]}
                 </button>
               ))}
             </div>
@@ -407,7 +416,9 @@ export default function TicketDetailPage() {
 function describeHistory(h: any) {
   const map: Record<string, string> = {
     created: "Chamado criado",
-    status_changed: `Status alterado de ${h.from_value ?? "-"} para ${h.to_value ?? "-"}`,
+    status_changed: `Status alterado de ${
+      h.from_value ? STATUS_LABELS[h.from_value as TicketStatus] ?? h.from_value : "-"
+    } para ${h.to_value ? STATUS_LABELS[h.to_value as TicketStatus] ?? h.to_value : "-"}`,
     priority_changed: `Prioridade alterada de ${h.from_value ?? "-"} para ${h.to_value ?? "-"}`,
     assigned: "Chamado atribuído",
     comment_added: `Comentário adicionado (${h.to_value === "internal" ? "interno" : "público"})`,

@@ -5,12 +5,11 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import { recordHistory } from "@/services/ticket/ticketService";
 
 const schema = z.object({
-  protocol: z.string().min(3).max(40),
-  pin: z.string().length(4),
+  pin: z.string().regex(/^\d{4}$/),
   body: z.string().trim().min(1).max(4000),
 });
 
-// O solicitante não possui conta. Protocolo + PIN autorizam apenas o envio
+// O solicitante não possui conta. O PIN único autoriza apenas o envio
 // de uma mensagem ao chamado correspondente; o nome vem do próprio chamado,
 // nunca do corpo da requisição.
 export async function POST(request: NextRequest) {
@@ -28,15 +27,15 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createAdminClient();
-  const { protocol, pin, body } = parsed.data;
+  const { pin, body } = parsed.data;
   const { data: ticket, error } = await admin
     .from("tickets")
-    .select("id, requester_name, access_pin")
-    .eq("protocol", protocol.trim().toUpperCase())
+    .select("id, requester_name")
+    .eq("access_pin", pin)
     .maybeSingle();
 
-  if (error || !ticket || ticket.access_pin !== pin) {
-    return NextResponse.json({ error: "Protocolo ou código de acesso incorretos." }, { status: 404 });
+  if (error || !ticket) {
+    return NextResponse.json({ error: "Código de acesso incorreto." }, { status: 404 });
   }
 
   const { data: comment, error: commentError } = await admin

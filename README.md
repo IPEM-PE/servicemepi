@@ -37,8 +37,8 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
   celular; tabelas rolam horizontalmente em vez de espremer colunas;
   formulários empilham em uma coluna nas telas estreitas.
 - **Acompanhamento público do chamado** (`/acompanhar`, sem login): o
-  solicitante informa o protocolo e o **código de acesso de 4 dígitos**
-  (gerado na criação, junto do protocolo) e vê uma "jornada" visual do
+  solicitante informa apenas o **código de acesso de 4 dígitos** (gerado na
+  criação); o protocolo é localizado automaticamente e a pessoa vê uma "jornada" visual do
   andamento (Recebido → Em atendimento → Resolvido → Concluído), com
   mensagens tranquilizadoras em cada etapa e os comentários públicos da
   equipe — sem nunca expor dados internos (quem está atendendo, notas
@@ -294,14 +294,10 @@ implementar.
 ## Acompanhamento público (`/acompanhar`)
 
 Como o solicitante não tem conta, ele não pode simplesmente logar para ver o
-andamento do próprio chamado. A consulta pública usa **protocolo + código de
-acesso de 4 dígitos** (`access_pin`, gerado aleatoriamente na criação do
-chamado, independente do protocolo). Isso resolve o problema do protocolo
-ser sequencial/previsível: mesmo sabendo o protocolo de um chamado vizinho,
-são 10.000 combinações de PIN para tentar — inviável por tentativa e erro,
-ainda mais combinado com o rate-limit da rota (ver seção abaixo). O contato
-(e-mail/telefone) continua sendo coletado, mas não é mais usado como
-mecanismo de autorização da consulta.
+andamento do próprio chamado. A consulta pública usa o **código de acesso de
+4 dígitos** (`access_pin`, gerado aleatoriamente na criação do chamado). O PIN
+é único entre os chamados, por isso localiza o protocolo no servidor sem que a
+pessoa precise guardá-lo. Tentativas inválidas são limitadas por IP.
 
 A "jornada visual" (`components/StatusJourney.tsx`) traduz a máquina de
 estados real do sistema (seção 3 da especificação) em 4 etapas amigáveis

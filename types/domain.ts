@@ -103,7 +103,7 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
   EM_ATENDIMENTO: "Em atendimento",
   AGUARDANDO_USUARIO: "Aguardando usuário",
   RESOLVIDO: "Resolvido",
-  FECHADO: "Fechado",
+  FECHADO: "Finalizado",
   CANCELADO: "Cancelado",
 };
 
@@ -115,6 +115,6 @@ export const PRIORITY_LABELS: Record<TicketPriority, string> = {
 };
 
 // Usado para separar a lista de chamados em "Pendentes" (em andamento) e
-// "Concluídos" (já encerrados, de alguma forma).
+// "Encerrados" (resolvidos, finalizados ou cancelados).
 export const PENDING_STATUSES: TicketStatus[] = ["NOVO", "EM_ATENDIMENTO", "AGUARDANDO_USUARIO"];
 export const DONE_STATUSES: TicketStatus[] = ["RESOLVIDO", "FECHADO", "CANCELADO"];

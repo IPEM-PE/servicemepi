@@ -4,8 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/rateLimit";
 
 const schema = z.object({
-  protocol: z.string().min(3).max(40),
-  pin: z.string().min(4).max(4),
+  pin: z.string().regex(/^\d{4}$/),
 });
 
 // Rota pública (sem login) — usada pela tela /acompanhar. Devolve só o
@@ -14,16 +13,14 @@ const schema = z.object({
 // e-mail/telefone de terceiros, quem é o técnico responsável, notas
 // internas, nem qualquer outro chamado além do consultado.
 //
-// Autorização: protocolo + PIN de 4 dígitos gerado na criação do chamado
-// (o protocolo sozinho é sequencial/previsível — o PIN cobre essa lacuna
-// sem depender do contato, que é opcional).
+// Autorização: PIN único de 4 dígitos gerado na criação do chamado. O
+// protocolo é resolvido no servidor e devolvido apenas após a autenticação.
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe o protocolo e o código de acesso (4 dígitos)." }, { status: 422 });
+    return NextResponse.json({ error: "Informe o código de acesso de 4 dígitos." }, { status: 422 });
   }
 
-  const protocol = parsed.data.protocol.trim().toUpperCase();
   const pin = parsed.data.pin.trim();
 
   const admin = createAdminClient();
@@ -33,10 +30,10 @@ export async function POST(request: NextRequest) {
     .select(
       "id, protocol, title, status, priority, access_pin, created_at, resolved_at, closed_at, categories(name), subcategories(name), departments(name)"
     )
-    .eq("protocol", protocol)
+    .eq("access_pin", pin)
     .maybeSingle();
 
-  if (error || !ticket || ticket.access_pin !== pin) {
+  if (error || !ticket) {
     // Consultas válidas atualizam a tela automaticamente a cada 15 s. O
     // limite precisa incidir somente sobre credenciais inválidas; caso
     // contrário a página ficaria congelada após alguns minutos.
@@ -52,7 +49,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: "Protocolo ou código de acesso incorretos. Confira e tente novamente." },
+      { error: "Código de acesso incorreto. Confira e tente novamente." },
       { status: 404 }
     );
   }

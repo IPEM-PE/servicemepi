@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     .limit(100);
 
   // "status" (um valor específico) tem prioridade sobre "view" (o grupo de
-  // status da aba Pendentes/Concluídos).
+  // status da aba Pendentes/Encerrados).
   if (status) {
     query = query.eq("status", status);
   } else if (view === "pending") {

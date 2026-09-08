@@ -33,7 +33,6 @@ interface LastTicketSession {
 }
 
 export default function AcompanharPage() {
-  const [protocol, setProtocol] = useState("");
   const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,10 +40,8 @@ export default function AcompanharPage() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentBody, setCommentBody] = useState("");
   const [sendingComment, setSendingComment] = useState(false);
-  const [isRecentTicket, setIsRecentTicket] = useState(false);
-  const [attachmentWarning, setAttachmentWarning] = useState<string | null>(null);
 
-  const lastQueryRef = useRef<{ protocol: string; pin: string } | null>(null);
+  const lastQueryRef = useRef<{ pin: string } | null>(null);
 
   const lookup = useCallback(async (opts: { silent?: boolean } = {}) => {
     const query = lastQueryRef.current;
@@ -73,7 +70,31 @@ export default function AcompanharPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    lastQueryRef.current = { protocol: protocol.trim(), pin: pin.trim() };
+    lastQueryRef.current = { pin: pin.trim() };
+    await lookup();
+  }
+
+  async function submitComment(e: React.FormEvent) {
+    e.preventDefault();
+    const query = lastQueryRef.current;
+    if (!query || !commentBody.trim()) return;
+
+    setSendingComment(true);
+    setError(null);
+    const res = await fetch("/api/public/tickets/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...query, body: commentBody }),
+    });
+    setSendingComment(false);
+
+    if (!res.ok) {
+      const data = await res.json();
+      setError(typeof data.error === "string" ? data.error : "Não foi possível enviar a mensagem.");
+      return;
+    }
+
+    setCommentBody("");
     await lookup();
   }
 
@@ -134,10 +155,28 @@ export default function AcompanharPage() {
   // Enquanto o resultado está na tela, atualiza sozinho de tempos em tempos
   // — assim a pessoa vê o status mudar sem precisar consultar de novo.
   useEffect(() => {
-    if (!ticket) return;
+    if (!ticket || ticket.status === "FECHADO") return;
     const interval = setInterval(() => lookup({ silent: true }), POLL_MS);
     return () => clearInterval(interval);
   }, [ticket, lookup]);
+
+  if (ticket?.status === "FECHADO") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+        <div className="card w-full max-w-md text-center">
+          <p className="text-4xl" aria-hidden="true">🎉</p>
+          <h1 className="mt-3 font-display text-2xl tracking-tight text-ink">Chamado finalizado</h1>
+          <p className="mt-3 text-sm text-low">
+            Obrigado por utilizar o suporte de TI. Se precisar de outra ajuda, você pode abrir um
+            novo chamado.
+          </p>
+          <Link href="/solicitar" className="btn-primary mt-6 w-full">
+            Abrir novo chamado
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-paper px-4 py-10">
@@ -145,28 +184,28 @@ export default function AcompanharPage() {
         <div className="mb-6 text-center">
           <p className="font-display text-2xl tracking-tight text-ink">Acompanhar chamado</p>
           <p className="mt-1 text-sm text-low">
-            {isRecentTicket ? (
-              "Você está acompanhando o chamado que acabou de abrir."
-            ) : (
-              <>
-                Informe o protocolo e o código de acesso que você recebeu ao abrir o chamado.{" "}
-                <Link href="/solicitar" className="text-accent underline">
-                  Ainda não abriu um chamado?
-                </Link>
-              </>
-            )}
+            Informe o código de acesso de 4 dígitos que você recebeu ao abrir o chamado. O
+            protocolo será localizado automaticamente. {" "}
+            <Link href="/solicitar" className="text-accent underline">
+              Ainda não abriu um chamado?
+            </Link>
           </p>
         </div>
 
-        {isRecentTicket ? (
-          <div className="card mb-6 flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-low">As atualizações deste chamado aparecerão aqui automaticamente.</p>
-              {error && <p className="mt-1 text-sm text-critical">{error}</p>}
-            </div>
-            <button type="button" onClick={consultAnotherTicket} className="btn-secondary shrink-0">
-              Consultar outro chamado
-            </button>
+        <form onSubmit={handleSubmit} className="card mb-6 space-y-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              Código de acesso <span className="text-low">(4 dígitos)</span>
+            </label>
+            <input
+              className="input font-mono"
+              required
+              maxLength={4}
+              inputMode="numeric"
+              placeholder="0000"
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+            />
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="card mb-6 space-y-3">

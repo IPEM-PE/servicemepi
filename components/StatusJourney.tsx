@@ -29,10 +29,10 @@ const STAGES: Stage[] = [
     message: "Marcamos como resolvido! Se ainda não for isso, é só nos avisar.",
   },
   {
-    key: "concluido",
+    key: "finalizado",
     emoji: "🎉",
-    label: "Concluído",
-    message: "Chamado encerrado. Obrigado por avisar a gente!",
+    label: "Finalizado",
+    message: "Chamado finalizado pela equipe de TI. Obrigado por avisar a gente!",
   },
 ];
 
@@ -111,6 +111,11 @@ export function StatusJourney({ status }: { status: TicketStatus }) {
 
       <div className="mt-6 rounded-md border border-accentSoft bg-accentSoft/40 p-4 text-center">
         <p className="text-sm text-ink">{STAGES[currentIndex].message}</p>
+        {status === "RESOLVIDO" && (
+          <p className="mt-2 text-sm text-low">
+            A solução foi aplicada. Se o problema continuar, envie uma mensagem para a equipe de TI.
+          </p>
+        )}
         {status === "AGUARDANDO_USUARIO" && (
           <p className="mt-2 text-sm font-medium text-high">
             ⏳ Precisamos de uma resposta sua para continuar — a equipe de TI deve ter tentado

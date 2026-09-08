@@ -126,7 +126,7 @@ export default function SolicitarPage() {
 
     // Envia os anexos depois que o chamado já existe. Não bloqueia a tela
     // de sucesso se algum anexo falhar — só avisa.
-    let attachmentWarning: string | null = null;
+    let uploadWarning: string | null = null;
     if (files.length > 0) {
       let failed = 0;
       for (const file of files) {
@@ -140,15 +140,45 @@ export default function SolicitarPage() {
         if (!uploadRes.ok) failed += 1;
       }
       if (failed > 0) {
-        attachmentWarning = `${failed} de ${files.length} anexo(s) não foram enviados. O chamado foi registrado normalmente.`;
+        uploadWarning = `${failed} de ${files.length} anexo(s) não foram enviados. O chamado foi registrado normalmente.`;
       }
     }
 
-    // O PIN não vai para a URL nem fica salvo de forma permanente: ele vale
-    // apenas nesta aba para abrir o acompanhamento logo após a solicitação.
-    sessionStorage.setItem(
-      "service-mepi:last-ticket",
-      JSON.stringify({ protocol: data.protocol, pin: data.access_pin, attachmentWarning })
+    setLoading(false);
+    setAttachmentWarning(uploadWarning);
+    setResult({ protocol: data.protocol, accessPin: data.access_pin });
+  }
+
+  if (result) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+        <div className="card w-full max-w-md text-center">
+          <p className="mb-1 text-sm text-low">Chamado registrado com sucesso</p>
+          <p className="mb-1 font-mono text-2xl text-ink">{result.protocol}</p>
+          <p className="mb-4 text-sm text-low">
+            Código de acesso: <span className="font-mono font-medium text-ink">{result.accessPin}</span>
+          </p>
+          <p className="mb-6 text-sm text-low">
+            Guarde somente o código de 4 dígitos. O protocolo será localizado automaticamente ao
+            acompanhar este chamado.
+          </p>
+
+          {attachmentWarning && (
+            <p className="mb-4 rounded-sm bg-amber-50 p-3 text-xs text-amber-800">{attachmentWarning}</p>
+          )}
+
+          <StatusJourney status="NOVO" />
+
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <Link href="/acompanhar" className="btn-primary flex-1">
+              Acompanhar este chamado
+            </Link>
+            <button className="btn-secondary flex-1" onClick={() => window.location.reload()}>
+              Abrir outro chamado
+            </button>
+          </div>
+        </div>
+      </div>
     );
     router.replace("/acompanhar");
   }
