@@ -238,9 +238,22 @@ export async function addComment(
   body: string,
   isInternal: boolean
 ) {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", authorId)
+    .maybeSingle();
+
   const { data, error } = await supabase
     .from("ticket_comments")
-    .insert({ ticket_id: ticketId, author_id: authorId, body, is_internal: isInternal })
+    .insert({
+      ticket_id: ticketId,
+      author_id: authorId,
+      author_type: "staff",
+      author_name: profile?.full_name ?? "Técnico",
+      body,
+      is_internal: isInternal,
+    })
     .select("*")
     .single();
   if (error) throw new DomainError(error.message);

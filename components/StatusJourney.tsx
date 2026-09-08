@@ -29,10 +29,10 @@ const STAGES: Stage[] = [
     message: "Marcamos como resolvido! Se ainda não for isso, é só nos avisar.",
   },
   {
-    key: "concluido",
+    key: "finalizado",
     emoji: "🎉",
-    label: "Concluído",
-    message: "Chamado encerrado. Obrigado por avisar a gente!",
+    label: "Finalizado",
+    message: "Chamado finalizado pela equipe de TI. Obrigado por avisar a gente!",
   },
 ];
 
@@ -60,9 +60,9 @@ export function StatusJourney({ status }: { status: TicketStatus }) {
     return (
       <div className="rounded-md border border-line bg-paper p-5 text-center">
         <p className="text-2xl">🚫</p>
-        <p className="mt-2 font-medium text-ink">Este chamado foi cancelado</p>
+        <p className="mt-2 font-medium text-ink">Este chamado foi cancelado pela equipe de TI</p>
         <p className="mt-1 text-sm text-low">
-          Se isso não devia ter acontecido, abra um novo chamado ou entre em contato com a TI.
+          Se precisar de ajuda, envie uma mensagem abaixo ou abra um novo chamado.
         </p>
       </div>
     );
@@ -111,6 +111,11 @@ export function StatusJourney({ status }: { status: TicketStatus }) {
 
       <div className="mt-6 rounded-md border border-accentSoft bg-accentSoft/40 p-4 text-center">
         <p className="text-sm text-ink">{STAGES[currentIndex].message}</p>
+        {status === "RESOLVIDO" && (
+          <p className="mt-2 text-sm text-low">
+            A solução foi aplicada. Se o problema continuar, envie uma mensagem para a equipe de TI.
+          </p>
+        )}
         {status === "AGUARDANDO_USUARIO" && (
           <p className="mt-2 text-sm font-medium text-high">
             ⏳ Precisamos de uma resposta sua para continuar — a equipe de TI deve ter tentado

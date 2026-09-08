@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StatusBadge, PriorityBadge } from "@/components/Badges";
 import { getPollIntervalMs } from "@/lib/pollInterval";
-import type { Ticket, TicketStatus } from "@/types/domain";
+import { STATUS_LABELS, type Ticket, type TicketStatus } from "@/types/domain";
 
 type TicketRow = Ticket & {
   categories: { name: string } | null;
@@ -55,7 +55,7 @@ export function TicketsTable({
   );
 
   // Recarrega ao mudar filtro (com indicador de carregamento), inclusive ao
-  // trocar de aba (Pendentes/Concluídos), já que `view` muda.
+  // trocar de aba (Pendentes/Encerrados), já que `view` muda.
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,7 +121,7 @@ export function TicketsTable({
         t.categories?.name ?? "",
         t.assigned_technician?.full_name ?? "",
         t.priority,
-        t.status,
+        STATUS_LABELS[t.status],
         new Date(t.created_at).toLocaleDateString("pt-BR"),
       ]
         .map((v) => escape(String(v)))

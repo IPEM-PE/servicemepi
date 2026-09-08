@@ -3,7 +3,7 @@ import { TicketsTable } from "@/components/TicketsTable";
 
 const STATUS_OPTIONS = [
   { value: "RESOLVIDO" as const, label: "Resolvido" },
-  { value: "FECHADO" as const, label: "Fechado" },
+  { value: "FECHADO" as const, label: "Finalizado" },
   { value: "CANCELADO" as const, label: "Cancelado" },
 ];
 
@@ -22,14 +22,14 @@ export default function ConcludedTicketsPage() {
           Pendentes
         </Link>
         <span className="border-b-2 border-accent px-3 py-2 text-sm font-medium text-accent">
-          Concluídos
+          Encerrados
         </span>
       </div>
 
       <TicketsTable
         view="done"
         statusOptions={STATUS_OPTIONS}
-        emptyMessage="Nenhum chamado concluído ainda."
+        emptyMessage="Nenhum chamado encerrado ainda."
       />
     </div>
   );

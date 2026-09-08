@@ -15,7 +15,7 @@ interface NavItem {
 const ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Painel" },
   { href: "/tickets", label: "Chamados" },
-  { href: "/tickets/concluidos", label: "Concluídos" },
+  { href: "/tickets/concluidos", label: "Encerrados" },
   { href: "/categories", label: "Categorias", roles: ["admin"] },
   { href: "/departments", label: "Setores", roles: ["admin"] },
   { href: "/users", label: "Usuários", roles: ["admin"] },

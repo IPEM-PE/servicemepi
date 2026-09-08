@@ -216,7 +216,6 @@ export default function TicketDetailPage() {
           </div>
           <div className="mt-2 rounded-sm bg-paper px-3 py-2 text-xs text-ink">
             Solicitante: <span className="font-medium">{ticket.requester_name}</span>
-            {ticket.requester_contact ? ` · ${ticket.requester_contact}` : " · sem contato informado"}
           </div>
         </div>
 
@@ -232,7 +231,10 @@ export default function TicketDetailPage() {
                 }`}
               >
                 <div className="mb-1 flex items-center justify-between text-xs text-low">
-                  <span className="font-medium text-ink">{c.profiles?.full_name ?? "Usuário"}</span>
+                  <span className="font-medium text-ink">
+                    {c.author_name}
+                    {c.author_type === "requester" ? " (solicitante)" : " (equipe de TI)"}
+                  </span>
                   <span>
                     {c.is_internal ? "Nota interna · " : ""}
                     {new Date(c.created_at).toLocaleString("pt-BR")}
@@ -354,6 +356,11 @@ export default function TicketDetailPage() {
           {nextStatuses.length > 0 && (
             <div className="mt-4 space-y-2 border-t border-line pt-4">
               <p className="text-xs font-medium uppercase text-low">Mudar status</p>
+              {nextStatuses.some((status) => status === "RESOLVIDO" || status === "FECHADO") && (
+                <p className="text-xs text-low">
+                  Resolvido informa que a solução foi aplicada. Finalizar encerra definitivamente o chamado.
+                </p>
+              )}
               {nextStatuses.map((s) => (
                 <button
                   key={s}
@@ -361,7 +368,11 @@ export default function TicketDetailPage() {
                   disabled={busy}
                   className="btn-secondary w-full justify-start"
                 >
-                  {STATUS_LABELS[s]}
+                  {s === "RESOLVIDO"
+                    ? "Marcar como resolvido"
+                    : s === "FECHADO"
+                    ? "Finalizar chamado"
+                    : STATUS_LABELS[s]}
                 </button>
               ))}
             </div>
@@ -405,7 +416,9 @@ export default function TicketDetailPage() {
 function describeHistory(h: any) {
   const map: Record<string, string> = {
     created: "Chamado criado",
-    status_changed: `Status alterado de ${h.from_value ?? "-"} para ${h.to_value ?? "-"}`,
+    status_changed: `Status alterado de ${
+      h.from_value ? STATUS_LABELS[h.from_value as TicketStatus] ?? h.from_value : "-"
+    } para ${h.to_value ? STATUS_LABELS[h.to_value as TicketStatus] ?? h.to_value : "-"}`,
     priority_changed: `Prioridade alterada de ${h.from_value ?? "-"} para ${h.to_value ?? "-"}`,
     assigned: "Chamado atribuído",
     comment_added: `Comentário adicionado (${h.to_value === "internal" ? "interno" : "público"})`,

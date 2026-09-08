@@ -4,8 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/rateLimit";
 
 const schema = z.object({
-  protocol: z.string().min(3).max(40),
-  pin: z.string().min(4).max(4),
+  pin: z.string().regex(/^\d{4}$/),
 });
 
 // Rota pública (sem login) — usada pela tela /acompanhar. Devolve só o
@@ -14,27 +13,14 @@ const schema = z.object({
 // e-mail/telefone de terceiros, quem é o técnico responsável, notas
 // internas, nem qualquer outro chamado além do consultado.
 //
-// Autorização: protocolo + PIN de 4 dígitos gerado na criação do chamado
-// (o protocolo sozinho é sequencial/previsível — o PIN cobre essa lacuna
-// sem depender do contato, que é opcional).
+// Autorização: PIN único de 4 dígitos gerado na criação do chamado. O
+// protocolo é resolvido no servidor e devolvido apenas após a autenticação.
 export async function POST(request: NextRequest) {
-  // Limite mais generoso que o de criação de chamado (para não travar
-  // quem erra o PIN de boa-fé), mas ainda assim baixo o bastante para
-  // tornar inviável testar as 10.000 combinações de PIN por força bruta.
-  const allowed = await checkRateLimit(request, "lookup_ticket", { maxAttempts: 15, windowMinutes: 10 });
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo." },
-      { status: 429 }
-    );
-  }
-
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe o protocolo e o código de acesso (4 dígitos)." }, { status: 422 });
+    return NextResponse.json({ error: "Informe o código de acesso de 4 dígitos." }, { status: 422 });
   }
 
-  const protocol = parsed.data.protocol.trim().toUpperCase();
   const pin = parsed.data.pin.trim();
 
   const admin = createAdminClient();
@@ -44,12 +30,26 @@ export async function POST(request: NextRequest) {
     .select(
       "id, protocol, title, status, priority, access_pin, created_at, resolved_at, closed_at, categories(name), subcategories(name), departments(name)"
     )
-    .eq("protocol", protocol)
+    .eq("access_pin", pin)
     .maybeSingle();
 
-  if (error || !ticket || ticket.access_pin !== pin) {
+  if (error || !ticket) {
+    // Consultas válidas atualizam a tela automaticamente a cada 15 s. O
+    // limite precisa incidir somente sobre credenciais inválidas; caso
+    // contrário a página ficaria congelada após alguns minutos.
+    const allowed = await checkRateLimit(request, "lookup_ticket_invalid_pin", {
+      maxAttempts: 15,
+      windowMinutes: 10,
+    });
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo." },
+        { status: 429 }
+      );
+    }
+
     return NextResponse.json(
-      { error: "Protocolo ou código de acesso incorretos. Confira e tente novamente." },
+      { error: "Código de acesso incorreto. Confira e tente novamente." },
       { status: 404 }
     );
   }
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   const [{ data: comments }, { data: history }] = await Promise.all([
     admin
       .from("ticket_comments")
-      .select("body, created_at")
+      .select("body, created_at, author_name, author_type, profiles(full_name)")
       .eq("ticket_id", ticket.id)
       .eq("is_internal", false)
       .order("created_at", { ascending: true }),
@@ -82,7 +82,18 @@ export async function POST(request: NextRequest) {
       subcategory: (ticket as any).subcategories?.name ?? null,
       department: (ticket as any).departments?.name ?? null,
     },
-    comments: comments ?? [],
+    comments: (comments ?? []).map((comment: any) => {
+      const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
+      return {
+        body: comment.body,
+        created_at: comment.created_at,
+        author_name:
+          comment.author_type === "requester"
+            ? comment.author_name ?? "Solicitante"
+            : comment.author_name ?? profile?.full_name ?? "Técnico",
+        author_type: comment.author_type,
+      };
+    }),
     history: history ?? [],
   });
 }

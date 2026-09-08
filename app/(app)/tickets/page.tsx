@@ -25,7 +25,7 @@ export default function TicketsPage() {
           href="/tickets/concluidos"
           className="px-3 py-2 text-sm font-medium text-low hover:text-ink"
         >
-          Concluídos
+          Encerrados
         </Link>
       </div>
 
