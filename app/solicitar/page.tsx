@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { StatusJourney } from "@/components/StatusJourney";
 
 interface Category {
   id: string;
@@ -32,7 +32,8 @@ export default function SolicitarPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
+  const [result, setResult] = useState<{ protocol: string; accessPin: string } | null>(null);
+  const [attachmentWarning, setAttachmentWarning] = useState<string | null>(null);
 
   const turnstileRef = useRef<HTMLDivElement>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -99,6 +100,7 @@ export default function SolicitarPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setAttachmentWarning(null);
 
     const res = await fetch("/api/public/tickets", {
       method: "POST",
@@ -180,7 +182,6 @@ export default function SolicitarPage() {
         </div>
       </div>
     );
-    router.replace("/acompanhar");
   }
 
   return (
