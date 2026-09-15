@@ -4,24 +4,67 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { RoleName } from "@/types/domain";
+import { ROLE_LABELS, type RoleName } from "@/types/domain";
+import {
+  IconBuilding,
+  IconCheckCircle,
+  IconGrid,
+  IconHistory,
+  IconInbox,
+  IconLogout,
+  IconMenu,
+  IconTag,
+  IconUsers,
+  IconX,
+  IconClock,
+} from "@/components/icons";
 
 interface NavItem {
   href: string;
   label: string;
+  icon: (props: { className?: string }) => JSX.Element;
   roles?: RoleName[];
 }
 
-const ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Painel" },
-  { href: "/tickets", label: "Chamados" },
-  { href: "/tickets/concluidos", label: "Encerrados" },
-  { href: "/categories", label: "Categorias", roles: ["admin"] },
-  { href: "/departments", label: "Setores", roles: ["admin"] },
-  { href: "/users", label: "Usuários", roles: ["admin"] },
-  { href: "/sla", label: "SLA", roles: ["admin"] },
-  { href: "/audit", label: "Auditoria", roles: ["admin"] },
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: "Atendimento",
+    items: [
+      { href: "/dashboard", label: "Painel", icon: IconGrid },
+      { href: "/tickets", label: "Chamados", icon: IconInbox },
+      { href: "/tickets/concluidos", label: "Encerrados", icon: IconCheckCircle },
+    ],
+  },
+  {
+    label: "Administração",
+    items: [
+      { href: "/categories", label: "Categorias", icon: IconTag, roles: ["admin"] },
+      { href: "/departments", label: "Setores", icon: IconBuilding, roles: ["admin"] },
+      { href: "/users", label: "Usuários", icon: IconUsers, roles: ["admin"] },
+      { href: "/sla", label: "SLA", icon: IconClock, roles: ["admin"] },
+      { href: "/audit", label: "Auditoria", icon: IconHistory, roles: ["admin"] },
+    ],
+  },
 ];
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+function BrandMark() {
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold tracking-tight text-white shadow-rail">
+      SM
+    </div>
+  );
+}
 
 export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: string }) {
   const pathname = usePathname();
@@ -40,7 +83,7 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
     router.refresh();
   }
 
-  const visibleItems = ITEMS.filter((item) => !item.roles || item.roles.some((r) => roles.includes(r)));
+  const isStaffOnly = (item: NavItem) => !item.roles || item.roles.some((r) => roles.includes(r));
 
   function isActive(item: NavItem) {
     if (item.href === "/tickets") {
@@ -54,27 +97,64 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
 
   const navContent = (
     <>
-      <div>
-        <p className="mb-8 px-2 font-display text-lg tracking-tight text-ink">Service MEPI</p>
-        <nav className="space-y-1">
-          {visibleItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`block rounded-sm px-3 py-2 text-sm font-medium ${
-                isActive(item) ? "bg-accentSoft text-accent" : "text-ink hover:bg-paper"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+      <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
+        <div className="flex items-center gap-3 px-2 pb-6">
+          <BrandMark />
+          <div className="min-w-0">
+            <p className="truncate font-display text-[15px] font-semibold tracking-tight text-white">
+              Service MEPI
+            </p>
+            <p className="truncate text-2xs text-brand-200/80">Service Desk · TI</p>
+          </div>
+        </div>
+
+        <nav aria-label="Navegação principal">
+          {NAV_GROUPS.map((group) => {
+            const items = group.items.filter(isStaffOnly);
+            if (items.length === 0) return null;
+            return (
+              <div key={group.label}>
+                <p className="nav-group">{group.label}</p>
+                <div className="space-y-0.5">
+                  {items.map((item) => {
+                    const active = isActive(item);
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`nav-item ${active ? "nav-item-active" : ""}`}
+                      >
+                        <Icon className="h-[18px] w-[18px] shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </nav>
       </div>
 
-      <div className="border-t border-line pt-4">
-        <p className="truncate px-2 text-sm font-medium text-ink">{fullName}</p>
-        <p className="px-2 text-xs text-low">{roles.join(", ") || "sem papel"}</p>
-        <button onClick={handleLogout} className="btn-secondary mt-3 w-full">
+      <div className="mt-4 shrink-0 border-t border-white/10 pt-4">
+        <div className="flex items-center gap-3 px-1">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">
+            {initials(fullName)}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-white">{fullName}</p>
+            <p className="truncate text-2xs text-brand-200/80">
+              {roles.map((role) => ROLE_LABELS[role] ?? role).join(", ") || "sem papel"}
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={handleLogout}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-sm border border-white/15 px-3 py-2 text-sm font-medium text-brand-100 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <IconLogout className="h-4 w-4" />
           Sair
         </button>
       </div>
@@ -84,23 +164,24 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
   return (
     <>
       {/* Barra superior — só no celular/tablet estreito */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-4 py-3 md:hidden">
-        <p className="font-display text-lg tracking-tight text-ink">Service MEPI</p>
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/10 bg-brand-950 px-4 py-3 md:hidden">
+        <div className="flex items-center gap-2.5">
+          <BrandMark />
+          <p className="font-display text-[15px] font-semibold tracking-tight text-white">Service MEPI</p>
+        </div>
         <button
           onClick={() => setOpen(true)}
           aria-label="Abrir menu"
-          className="rounded-sm border border-line p-2 text-ink"
+          className="rounded-sm border border-white/15 p-2 text-brand-100 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          <IconMenu />
         </button>
       </div>
 
       {/* Fundo escurecido atrás da gaveta, no celular */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 md:hidden"
+          className="fixed inset-0 z-40 bg-brand-950/50 md:hidden"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
@@ -108,10 +189,19 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
 
       {/* Sidebar: fixa/estática no desktop; gaveta deslizante no celular */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 max-w-[80vw] transform flex-col justify-between border-r border-line bg-white px-4 py-6 transition-transform duration-200 ease-out md:static md:z-auto md:w-60 md:max-w-none md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 max-w-[80vw] transform flex-col justify-between bg-brand-950 px-4 py-6 transition-transform duration-200 ease-out md:sticky md:top-0 md:z-auto md:h-screen md:max-w-none md:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
+        {open ? (
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="Fechar menu"
+            className="absolute right-3 top-4 rounded-sm p-1.5 text-brand-100 hover:bg-white/10 hover:text-white md:hidden"
+          >
+            <IconX />
+          </button>
+        ) : null}
         {navContent}
       </aside>
     </>

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasRole } from "@/lib/auth";
-import type { RoleName } from "@/types/domain";
+import { STAFF_ROLES, type RoleName, type StaffRoleName } from "@/types/domain";
 
 const schema = z.object({
   full_name: z.string().min(2),
@@ -17,6 +17,11 @@ const userActionSchema = z.discriminatedUnion("action", [
     action: z.literal("reset_password"),
     user_id: z.string().uuid(),
     password: z.string().min(8),
+  }),
+  z.object({
+    action: z.literal("update_role"),
+    user_id: z.string().uuid(),
+    role: z.enum(["technician", "admin"]),
   }),
   z.object({
     action: z.literal("delete"),
@@ -122,6 +127,53 @@ export async function PATCH(request: NextRequest) {
   const targetRoles = (target.user_roles ?? []).map((userRole: any) => userRole.roles.name) as RoleName[];
   if (!targetRoles.some((role) => role === "technician" || role === "admin")) {
     return NextResponse.json({ error: "Somente contas da equipe podem ser gerenciadas aqui." }, { status: 400 });
+  }
+
+  if (action.action === "update_role") {
+    // O ator é sempre admin, então bloquear a mudança do próprio papel garante
+    // que sempre reste pelo menos um administrador no sistema.
+    if (action.user_id === auth.user.id) {
+      return NextResponse.json({ error: "Você não pode alterar o próprio papel." }, { status: 400 });
+    }
+
+    // Se a conta tiver os dois papéis, o mais permissivo é o que vale.
+    const currentRole: StaffRoleName = targetRoles.includes("admin") ? "admin" : "technician";
+    if (currentRole === action.role) return NextResponse.json({ ok: true });
+
+    const { data: staffRoles } = await admin.from("roles").select("id, name").in("name", STAFF_ROLES);
+    const roleIdByName = new Map((staffRoles ?? []).map((row: any) => [row.name as StaffRoleName, row.id as string]));
+    const nextRoleId = roleIdByName.get(action.role);
+    const staffRoleIds = STAFF_ROLES.map((role) => roleIdByName.get(role)).filter(
+      (id): id is string => Boolean(id)
+    );
+    if (!nextRoleId || staffRoleIds.length === 0) {
+      return NextResponse.json({ error: "Papel inválido." }, { status: 400 });
+    }
+
+    // A conta fica com exatamente um papel de equipe: remove os papéis atuais e
+    // grava o novo em uma única operação de escrita.
+    const { error: deleteRoleError } = await admin
+      .from("user_roles")
+      .delete()
+      .eq("user_id", action.user_id)
+      .in("role_id", staffRoleIds);
+    if (deleteRoleError) return NextResponse.json({ error: deleteRoleError.message }, { status: 400 });
+
+    const { error: insertRoleError } = await admin
+      .from("user_roles")
+      .insert({ user_id: action.user_id, role_id: nextRoleId });
+    if (insertRoleError) return NextResponse.json({ error: insertRoleError.message }, { status: 400 });
+
+    await admin.from("admin_audit_log").insert({
+      actor_id: auth.user.id,
+      action: "user_role_changed",
+      entity: "profiles",
+      entity_id: action.user_id,
+      from_value: currentRole ?? null,
+      to_value: action.role,
+    });
+
+    return NextResponse.json({ ok: true });
   }
 
   if (action.action === "reset_password") {
