@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { STAFF_ROLES, STAFF_ROLE_LABELS, type StaffRoleName } from "@/types/domain";
 
 interface UserRow {
   id: string;
@@ -10,15 +11,22 @@ interface UserRow {
   roles: string[];
 }
 
+// Se a conta tiver os dois papéis de equipe, o mais permissivo é o que vale.
+function staffRoleOf(roles: string[]): StaffRoleName {
+  return roles.includes("admin") ? "admin" : "technician";
+}
+
 export default function UsersPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("technician");
+  const [role, setRole] = useState<StaffRoleName>("technician");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [roleTarget, setRoleTarget] = useState<UserRow | null>(null);
+  const [newRole, setNewRole] = useState<StaffRoleName>("technician");
   const [passwordTarget, setPasswordTarget] = useState<UserRow | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [actionBusy, setActionBusy] = useState<string | null>(null);
@@ -54,6 +62,26 @@ export default function UsersPage() {
     setPassword("");
     setRole("technician");
     load();
+  }
+
+  async function changeRole(e: React.FormEvent) {
+    e.preventDefault();
+    if (!roleTarget) return;
+    setActionBusy(roleTarget.id);
+    setError(null);
+    const res = await fetch("/api/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "update_role", user_id: roleTarget.id, role: newRole }),
+    });
+    setActionBusy(null);
+    if (!res.ok) {
+      const data = await res.json();
+      setError(typeof data.error === "string" ? data.error : "Não foi possível alterar o papel.");
+      return;
+    }
+    setRoleTarget(null);
+    await load();
   }
 
   async function resetPassword(e: React.FormEvent) {
@@ -94,16 +122,23 @@ export default function UsersPage() {
       setError(typeof data.error === "string" ? data.error : "Não foi possível excluir o usuário.");
       return;
     }
+    if (passwordTarget?.id === target.id) {
+      setPasswordTarget(null);
+      setNewPassword("");
+    }
+    if (roleTarget?.id === target.id) setRoleTarget(null);
     await load();
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <h1 className="mb-1 font-display text-2xl text-ink">Usuários</h1>
       <p className="mb-6 text-sm text-low">
         Só Técnicos e Administradores têm conta. Solicitantes não logam — eles reportam problemas
         pelo formulário público em <span className="font-mono">/solicitar</span>.
       </p>
+
+      {error && <p className="mb-4 text-sm text-critical">{error}</p>}
 
       <form onSubmit={handleSubmit} className="card mb-6 space-y-3">
         <p className="text-sm font-medium text-ink">Novo usuário</p>
@@ -135,16 +170,52 @@ export default function UsersPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="technician">Técnico</option>
-            <option value="admin">Administrador</option>
+          <select
+            className="input"
+            value={role}
+            onChange={(e) => setRole(e.target.value as StaffRoleName)}
+          >
+            {STAFF_ROLES.map((staffRole) => (
+              <option key={staffRole} value={staffRole}>
+                {STAFF_ROLE_LABELS[staffRole]}
+              </option>
+            ))}
           </select>
         </div>
-        {error && <p className="text-sm text-critical">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary">
           Criar usuário
         </button>
       </form>
+
+      {roleTarget && (
+        <form onSubmit={changeRole} className="card mb-6 space-y-3">
+          <div>
+            <p className="text-sm font-medium text-ink">Alterar papel de {roleTarget.full_name}</p>
+            <p className="mt-1 text-xs text-low">
+              O novo papel passa a valer nas próximas ações da pessoa — o login atual continua válido.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <select
+              className="input"
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as StaffRoleName)}
+            >
+              {STAFF_ROLES.map((staffRole) => (
+                <option key={staffRole} value={staffRole}>
+                  {STAFF_ROLE_LABELS[staffRole]}
+                </option>
+              ))}
+            </select>
+            <button type="submit" disabled={actionBusy === roleTarget.id} className="btn-primary shrink-0">
+              {actionBusy === roleTarget.id ? "Salvando..." : "Salvar papel"}
+            </button>
+            <button type="button" className="btn-secondary shrink-0" onClick={() => setRoleTarget(null)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
 
       {passwordTarget && (
         <form onSubmit={resetPassword} className="card mb-6 space-y-3">
@@ -182,7 +253,7 @@ export default function UsersPage() {
       )}
 
       <div className="card overflow-x-auto !p-0">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[880px] text-sm">
           <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
             <tr>
               <th className="px-4 py-3">Nome</th>
@@ -196,7 +267,9 @@ export default function UsersPage() {
               <tr key={u.id} className="border-b border-line last:border-0">
                 <td className="px-4 py-3 text-ink">{u.full_name}</td>
                 <td className="px-4 py-3 text-low">{u.email}</td>
-                <td className="px-4 py-3 text-low">{u.roles.join(", ")}</td>
+                <td className="px-4 py-3 text-low">
+                  {u.roles.map((userRole) => STAFF_ROLE_LABELS[userRole as StaffRoleName] ?? userRole).join(", ")}
+                </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -208,6 +281,18 @@ export default function UsersPage() {
                       }}
                     >
                       Redefinir senha
+                    </button>
+                    <button
+                      type="button"
+                      disabled={u.id === currentUserId || actionBusy === u.id}
+                      className="btn-secondary"
+                      onClick={() => {
+                        setRoleTarget(u);
+                        setNewRole(staffRoleOf(u.roles));
+                      }}
+                      title={u.id === currentUserId ? "Você não pode alterar o próprio papel." : undefined}
+                    >
+                      Alterar papel
                     </button>
                     <button
                       type="button"

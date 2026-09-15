@@ -4,6 +4,9 @@
 export type RoleName = "requester" | "technician" | "manager" | "admin";
 export type StaffRoleName = "technician" | "admin";
 
+// Papéis que um administrador pode atribuir ou alterar na tela de Usuários.
+export const STAFF_ROLES: StaffRoleName[] = ["technician", "admin"];
+
 export type TicketStatus =
   | "NOVO"
   | "EM_ATENDIMENTO"
@@ -112,6 +115,20 @@ export const PRIORITY_LABELS: Record<TicketPriority, string> = {
   ALTA: "Alta",
   NORMAL: "Normal",
   BAIXA: "Baixa",
+};
+
+export const STAFF_ROLE_LABELS: Record<StaffRoleName, string> = {
+  technician: "Técnico",
+  admin: "Administrador",
+};
+
+// Rótulos de exibição de todos os papéis do schema (inclusive os que hoje não
+// têm conta no sistema, para não mostrar o nome cru na interface).
+export const ROLE_LABELS: Record<RoleName, string> = {
+  requester: "Solicitante",
+  technician: "Técnico",
+  manager: "Gestor",
+  admin: "Administrador",
 };
 
 // Usado para separar a lista de chamados em "Pendentes" (em andamento) e

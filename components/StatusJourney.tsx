@@ -1,37 +1,38 @@
 "use client";
 
 import type { TicketStatus } from "@/types/domain";
+import { IconCheckCircle, IconClock, IconInbox, IconX } from "@/components/icons";
 
 interface Stage {
   key: string;
-  emoji: string;
   label: string;
+  icon: (props: { className?: string }) => JSX.Element;
   message: string;
 }
 
 const STAGES: Stage[] = [
   {
     key: "recebido",
-    emoji: "📥",
     label: "Recebido",
+    icon: IconInbox,
     message: "Recebemos sua solicitação! Em breve um técnico vai começar a atender.",
   },
   {
     key: "atendimento",
-    emoji: "🛠️",
     label: "Em atendimento",
+    icon: IconClock,
     message: "Um técnico está cuidando do seu chamado agora.",
   },
   {
     key: "resolvido",
-    emoji: "✅",
     label: "Resolvido",
+    icon: IconCheckCircle,
     message: "Marcamos como resolvido! Se ainda não for isso, é só nos avisar.",
   },
   {
     key: "finalizado",
-    emoji: "🎉",
     label: "Finalizado",
+    icon: IconCheckCircle,
     message: "Chamado finalizado pela equipe de TI. Obrigado por avisar a gente!",
   },
 ];
@@ -58,10 +59,12 @@ function stageIndexFor(status: TicketStatus): number {
 export function StatusJourney({ status }: { status: TicketStatus }) {
   if (status === "CANCELADO") {
     return (
-      <div className="rounded-md border border-line bg-paper p-5 text-center">
-        <p className="text-2xl">🚫</p>
-        <p className="mt-2 font-medium text-ink">Este chamado foi cancelado pela equipe de TI</p>
-        <p className="mt-1 text-sm text-low">
+      <div className="card text-center">
+        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-dangerSoft text-danger">
+          <IconX className="h-5 w-5" />
+        </div>
+        <p className="font-medium text-ink">Este chamado foi cancelado pela equipe de TI</p>
+        <p className="mt-1 text-sm text-muted">
           Se precisar de ajuda, envie uma mensagem abaixo ou abra um novo chamado.
         </p>
       </div>
@@ -72,54 +75,56 @@ export function StatusJourney({ status }: { status: TicketStatus }) {
 
   return (
     <div>
-      <div className="flex items-start justify-between">
+      <ol className="flex items-start">
         {STAGES.map((stage, i) => {
           const done = i < currentIndex;
           const current = i === currentIndex;
+          const Icon = stage.icon;
           return (
-            <div key={stage.key} className="flex flex-1 flex-col items-center text-center">
+            <li key={stage.key} className="flex flex-1 flex-col items-center text-center">
               <div className="flex w-full items-center">
                 {i > 0 && (
-                  <div className={`h-0.5 flex-1 ${i <= currentIndex ? "bg-accent" : "bg-line"}`} />
+                  <div className={`h-0.5 flex-1 ${i <= currentIndex ? "bg-brand-500" : "bg-line"}`} />
                 )}
                 <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-lg ${
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 ${
                     done
-                      ? "border-accent bg-accent text-white"
+                      ? "border-brand-600 bg-brand-600 text-white"
                       : current
-                      ? "border-accent bg-accentSoft"
-                      : "border-line bg-white grayscale opacity-50"
+                      ? "border-brand-600 bg-white text-brand-700 ring-4 ring-brand-100"
+                      : "border-line bg-white text-lineStrong"
                   }`}
                 >
-                  {done ? "✓" : stage.emoji}
+                  {done ? <IconCheckCircle className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
                 </div>
                 {i < STAGES.length - 1 && (
-                  <div className={`h-0.5 flex-1 ${i < currentIndex ? "bg-accent" : "bg-line"}`} />
+                  <div className={`h-0.5 flex-1 ${i < currentIndex ? "bg-brand-500" : "bg-line"}`} />
                 )}
               </div>
               <p
                 className={`mt-2 text-xs font-medium ${
-                  current || done ? "text-ink" : "text-low"
+                  current || done ? "text-ink" : "text-muted"
                 }`}
               >
                 {stage.label}
               </p>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
-      <div className="mt-6 rounded-md border border-accentSoft bg-accentSoft/40 p-4 text-center">
+      <div className="mt-6 rounded-md border border-brand-100 bg-brand-50 p-4 text-center">
         <p className="text-sm text-ink">{STAGES[currentIndex].message}</p>
         {status === "RESOLVIDO" && (
-          <p className="mt-2 text-sm text-low">
+          <p className="mt-2 text-sm text-muted">
             A solução foi aplicada. Se o problema continuar, envie uma mensagem para a equipe de TI.
           </p>
         )}
         {status === "AGUARDANDO_USUARIO" && (
-          <p className="mt-2 text-sm font-medium text-high">
-            ⏳ Precisamos de uma resposta sua para continuar — a equipe de TI deve ter tentado
-            falar com você pelo contato informado.
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-sm font-medium text-warn">
+            <IconClock className="h-4 w-4" />
+            Precisamos de uma resposta sua para continuar — a equipe de TI deve ter tentado falar
+            com você pelo contato informado.
           </p>
         )}
       </div>

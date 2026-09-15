@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { TicketsTable } from "@/components/TicketsTable";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs } from "@/components/ui/Tabs";
+import { TicketsView } from "@/components/tickets/TicketsView";
+import { IconPlus } from "@/components/icons";
+import { DONE_STATUSES } from "@/types/domain";
 
 const STATUS_OPTIONS = [
   { value: "RESOLVIDO" as const, label: "Resolvido" },
@@ -10,26 +14,30 @@ const STATUS_OPTIONS = [
 export default function ConcludedTicketsPage() {
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-2xl text-ink">Chamados</h1>
-        <Link href="/tickets/new" className="btn-primary">
-          Abrir chamado
-        </Link>
-      </div>
+      <PageHeader
+        title="Chamados"
+        description="Histórico de chamados resolvidos, finalizados e cancelados."
+        actions={
+          <Link href="/tickets/new" className="btn-primary">
+            <IconPlus className="h-4 w-4" />
+            Abrir chamado
+          </Link>
+        }
+      >
+        <Tabs
+          items={[
+            { href: "/tickets", label: "Pendentes" },
+            { href: "/tickets/concluidos", label: "Encerrados", active: true },
+          ]}
+        />
+      </PageHeader>
 
-      <div className="mb-4 flex gap-1 border-b border-line">
-        <Link href="/tickets" className="px-3 py-2 text-sm font-medium text-low hover:text-ink">
-          Pendentes
-        </Link>
-        <span className="border-b-2 border-accent px-3 py-2 text-sm font-medium text-accent">
-          Encerrados
-        </span>
-      </div>
-
-      <TicketsTable
+      <TicketsView
         view="done"
+        statuses={DONE_STATUSES}
         statusOptions={STATUS_OPTIONS}
         emptyMessage="Nenhum chamado encerrado ainda."
+        emptyColumnLabel="Nenhum chamado"
       />
     </div>
   );
