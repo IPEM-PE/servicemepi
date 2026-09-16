@@ -60,7 +60,7 @@ export function TicketsTable({
                   </Link>
                   <p className="mt-0.5 text-xs text-muted">
                     {ticket.categories?.name ?? "Sem categoria"}
-                    {ticket.departments?.name ? ` · ${ticket.departments.name}` : ""}
+                    {ticket.department_name ? ` · ${ticket.department_name}` : ""}
                   </p>
                 </td>
                 <td className="text-muted">{ticket.requester_name}</td>

@@ -211,7 +211,8 @@ export default function TicketDetailPage() {
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-low">
             <span>Categoria: {ticket.categories?.name ?? "-"}</span>
             {ticket.subcategories?.name && <span>Subcategoria: {ticket.subcategories.name}</span>}
-            {ticket.departments?.name && <span>Setor: {ticket.departments.name}</span>}
+            {ticket.department_name && <span>Setor: {ticket.department_name}</span>}
+            {ticket.branch && <span>Sede: {ticket.branch}</span>}
             {ticket.asset_tag && <span>Patrimônio: {ticket.asset_tag}</span>}
           </div>
           <div className="mt-2 rounded-sm bg-paper px-3 py-2 text-xs text-ink">
