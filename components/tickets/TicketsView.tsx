@@ -103,6 +103,7 @@ export function TicketsView({
       "Título",
       "Solicitante",
       "Setor",
+      "Sede",
       "Categoria",
       "Atendente",
       "Prioridade",
@@ -114,7 +115,8 @@ export function TicketsView({
       t.protocol,
       t.title,
       t.requester_name,
-      t.departments?.name ?? "",
+      t.department_name,
+      t.branch ?? "",
       t.categories?.name ?? "",
       t.assigned_technician?.full_name ?? "",
       t.priority,
@@ -129,6 +131,7 @@ export function TicketsView({
       { wch: 32 }, // Título
       { wch: 20 }, // Solicitante
       { wch: 16 }, // Setor
+      { wch: 18 }, // Sede
       { wch: 18 }, // Categoria
       { wch: 22 }, // Atendente
       { wch: 12 }, // Prioridade

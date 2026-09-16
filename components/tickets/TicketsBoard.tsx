@@ -51,7 +51,7 @@ export function TicketCard({ ticket }: { ticket: TicketRow }) {
         <span className="truncate">
           {ticket.assigned_technician?.full_name ?? "Não atribuído"}
         </span>
-        <span className="shrink-0 truncate">{ticket.departments?.name ?? "-"}</span>
+        <span className="shrink-0 truncate">{ticket.department_name}</span>
       </div>
     </Link>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StatusJourney } from "@/components/StatusJourney";
+import { TICKET_BRANCHES } from "@/types/domain";
 
 interface Category {
   id: string;
@@ -10,30 +11,19 @@ interface Category {
   subcategories: { id: string; name: string }[];
 }
 
-interface Department {
-  id: string;
-  name: string;
-}
-
-const MAX_FILES = 5;
-const MAX_FILE_SIZE_MB = 10;
-const ACCEPTED_EXTENSIONS = ".png,.jpg,.jpeg,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.log";
-
 export default function SolicitarPage() {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
   const [requesterName, setRequesterName] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
+  const [departmentName, setDepartmentName] = useState("");
+  const [branch, setBranch] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
   const [priority, setPriority] = useState<"NORMAL" | "ALTA">("NORMAL");
-  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ protocol: string; accessPin: string } | null>(null);
-  const [attachmentWarning, setAttachmentWarning] = useState<string | null>(null);
 
   const turnstileRef = useRef<HTMLDivElement>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -43,9 +33,6 @@ export default function SolicitarPage() {
     fetch("/api/categories?active=1")
       .then((r) => r.json())
       .then((d) => setCategories(d.categories ?? []));
-    fetch("/api/departments")
-      .then((r) => r.json())
-      .then((d) => setDepartments(d.departments ?? []));
   }, []);
 
   // Carrega o widget do Cloudflare Turnstile só se o site key estiver
@@ -81,33 +68,18 @@ export default function SolicitarPage() {
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const chosen = Array.from(e.target.files ?? []);
-    if (chosen.length > MAX_FILES) {
-      setError(`Escolha no máximo ${MAX_FILES} arquivos.`);
-      return;
-    }
-    const tooBig = chosen.find((f) => f.size > MAX_FILE_SIZE_MB * 1024 * 1024);
-    if (tooBig) {
-      setError(`"${tooBig.name}" passa de ${MAX_FILE_SIZE_MB}MB. Escolha um arquivo menor.`);
-      return;
-    }
-    setError(null);
-    setFiles(chosen);
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setAttachmentWarning(null);
 
     const res = await fetch("/api/public/tickets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         requester_name: requesterName,
-        department_id: departmentId,
+        department_name: departmentName,
+        branch,
         title,
         description,
         category_id: categoryId,
@@ -125,29 +97,7 @@ export default function SolicitarPage() {
     }
 
     const data = await res.json();
-
-    // Envia os anexos depois que o chamado já existe. Não bloqueia a tela
-    // de sucesso se algum anexo falhar — só avisa.
-    let uploadWarning: string | null = null;
-    if (files.length > 0) {
-      let failed = 0;
-      for (const file of files) {
-        const form = new FormData();
-        form.append("file", file);
-        form.append("pin", data.access_pin);
-        const uploadRes = await fetch(`/api/public/tickets/${data.id}/attachments`, {
-          method: "POST",
-          body: form,
-        });
-        if (!uploadRes.ok) failed += 1;
-      }
-      if (failed > 0) {
-        uploadWarning = `${failed} de ${files.length} anexo(s) não foram enviados. O chamado foi registrado normalmente.`;
-      }
-    }
-
     setLoading(false);
-    setAttachmentWarning(uploadWarning);
     setResult({ protocol: data.protocol, accessPin: data.access_pin });
   }
 
@@ -164,10 +114,6 @@ export default function SolicitarPage() {
             Guarde somente o código de 4 dígitos. O protocolo será localizado automaticamente ao
             acompanhar este chamado.
           </p>
-
-          {attachmentWarning && (
-            <p className="mb-4 rounded-sm bg-amber-50 p-3 text-xs text-amber-800">{attachmentWarning}</p>
-          )}
 
           <StatusJourney status="NOVO" />
 
@@ -213,17 +159,25 @@ export default function SolicitarPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-ink">Setor</label>
-            <select
+            <label className="mb-1 block text-sm font-medium text-ink">Seu setor</label>
+            <input
               className="input"
               required
-              value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-            >
-              <option value="">Selecione seu setor</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
+              minLength={2}
+              maxLength={120}
+              value={departmentName}
+              onChange={(e) => setDepartmentName(e.target.value)}
+              placeholder="Ex.: Secretaria de Administração"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">Sede</label>
+            <select className="input" required value={branch} onChange={(e) => setBranch(e.target.value)}>
+              <option value="">Selecione a sede</option>
+              {TICKET_BRANCHES.map((b) => (
+                <option key={b} value={b}>
+                  {b}
                 </option>
               ))}
             </select>
@@ -302,22 +256,6 @@ export default function SolicitarPage() {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Descreva o problema, quando começou e o que já foi tentado"
             />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              Anexos <span className="text-low">(opcional — prints, fotos, PDF)</span>
-            </label>
-            <input
-              type="file"
-              multiple
-              accept={ACCEPTED_EXTENSIONS}
-              onChange={handleFileChange}
-              className="block w-full text-sm text-ink file:mr-3 file:rounded-sm file:border-0 file:bg-ink file:px-3 file:py-2 file:text-sm file:text-white"
-            />
-            <p className="mt-1 text-xs text-low">
-              Até {MAX_FILES} arquivos, {MAX_FILE_SIZE_MB}MB cada. Imagens, PDF, Word, Excel ou texto.
-            </p>
           </div>
 
           {turnstileSiteKey && <div ref={turnstileRef} className="flex justify-center" />}

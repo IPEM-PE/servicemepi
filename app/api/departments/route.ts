@@ -4,8 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({ name: z.string().min(2).max(80) });
 
-// Leitura pública (o formulário /solicitar precisa listar os setores sem
-// estar logado), igual já acontece com /api/categories.
+// Cadastro usado pelos perfis da equipe (Tela Usuários -> Setores). O setor do
+// chamado em si é texto livre e não consulta esta rota.
 export async function GET() {
   const supabase = createClient();
   const { data, error } = await supabase.from("departments").select("*").order("name");

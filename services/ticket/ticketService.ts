@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Ticket, TicketPriority, TicketStatus } from "@/types/domain";
+import { TICKET_BRANCHES, type Ticket, type TicketPriority, type TicketStatus } from "@/types/domain";
 import { assertTransition } from "./stateMachine";
 import { addBusinessMinutes } from "./slaCalculator";
 
@@ -11,6 +11,20 @@ const requesterFields = {
   requester_contact: z.string().min(3).max(120).nullable().optional(),
 };
 
+// Setor de origem: texto livre digitado por quem abre o chamado (não existe
+// mais lista cadastrada de setores no formulário).
+const departmentNameField = z
+  .string()
+  .trim()
+  .min(2, { message: "Informe o seu setor." })
+  .max(120, { message: "O setor deve ter no máximo 120 caracteres." });
+
+// Sede de origem: lista fixa (os mesmos valores do check constraint de
+// tickets.branch no banco).
+const branchField = z.enum(TICKET_BRANCHES, {
+  errorMap: () => ({ message: "Selecione a sede." }),
+});
+
 // Formulário público (sem login): solicitante nunca escolhe CRÍTICA — só é
 // definida por um técnico/admin ao classificar/assumir o chamado.
 export const createTicketPublicSchema = z.object({
@@ -19,7 +33,8 @@ export const createTicketPublicSchema = z.object({
   description: z.string().min(10).max(2000),
   category_id: z.string().uuid(),
   subcategory_id: z.string().uuid().nullable().optional(),
-  department_id: z.string().uuid({ message: "Selecione o setor de origem do chamado." }),
+  department_name: departmentNameField,
+  branch: branchField,
   priority: z.enum(["ALTA", "NORMAL", "BAIXA"]).default("NORMAL"),
   asset_tag: z.string().max(120).nullable().optional(),
 });
@@ -49,7 +64,8 @@ export async function createTicket(
       description: input.description,
       category_id: input.category_id,
       subcategory_id: input.subcategory_id ?? null,
-      department_id: input.department_id,
+      department_name: input.department_name,
+      branch: input.branch,
       priority: input.priority,
       requester_name: input.requester_name,
       requester_contact: input.requester_contact ?? null,

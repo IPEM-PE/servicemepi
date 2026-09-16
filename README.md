@@ -25,8 +25,11 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
 - Formulário público de abertura de chamado em `/solicitar` (sem login),
   com geração automática de protocolo `SD-{ano}-{sequencial}`.
 - Registro interno de chamado em nome de alguém (`/tickets/new`, staff logado).
-- Setor/departamento de origem da solicitação (`/departments`, Admin), com
-  seleção opcional no formulário de abertura.
+- Setor de origem da solicitação em **texto livre** (quem abre o chamado digita
+  o seu setor, em vez de escolher de uma lista) e **sede** de origem em lista
+  fixa (`Sede Recife`, `Regional Suape`, `Regional Petrolina`,
+  `Regional Caruaru`) — os dois obrigatórios. A tela `/departments` continua
+  existindo para o setor dos **usuários da equipe** (cadastro em `/users`).
 - Categorias/subcategorias com **edição, exclusão e ativação/desativação**
   (`/categories`, Admin) — exclusão é bloqueada se houver chamados
   vinculados; nesse caso, a opção é desativar (some das opções do
@@ -55,8 +58,10 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
   feriados), pausando em `AGUARDANDO_USUARIO`. Crítica conta 24/7.
 - Comentários públicos e internos, histórico completo (`ticket_history`).
 - **Anexos** (imagens, PDF, Word/Excel, texto — até 5 arquivos de 10MB por
-  chamado): upload no formulário público, no registro interno e na tela de
-  detalhe; download via link assinado de curta duração (nunca URL pública).
+  chamado): upload no registro interno (`/tickets/new`) e na tela de detalhe;
+  download via link assinado de curta duração (nunca URL pública). O formulário
+  público `/solicitar` **não** oferece anexos, para não consumir armazenamento
+  com arquivos enviados por quem não é da equipe.
 - **Exportação em CSV** da lista de chamados (respeitando os filtros
   aplicados), tanto em Pendentes quanto em Concluídos.
 - **Segurança de conta**: troca de senha obrigatória no primeiro acesso
@@ -126,7 +131,7 @@ supabase db push
 ```
 
 **Se você já tinha aplicado as migrações antes desta versão**, rode também
-as migrações mais novas que ainda não aplicou (`0006` a `0009`) — o
+as migrações mais novas que ainda não aplicou (`0006` a `0013`) — o
 `supabase db push` já cuida disso automaticamente se você não tiver pulado
 nenhuma migração; se aplicou manualmente via SQL Editor antes, rode os
 arquivos específicos também, **nesta ordem**:
@@ -135,6 +140,8 @@ arquivos específicos também, **nesta ordem**:
 - `0008_remove_triagem_status.sql` — remove o status "Triagem" do fluxo.
 - `0009_security_hardening.sql` — PIN de acesso do chamado, troca
   obrigatória de senha, log anti-abuso e bucket de anexos.
+- `0013_ticket_department_text_branch_categories.sql` — setor do chamado em
+  texto livre, sede de origem e remoção da categoria "Sistemas".
 
 Crie o primeiro usuário Administrador (edite `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD` no `.env.local` antes, se quiser outro e-mail/senha):
@@ -341,9 +348,9 @@ tela própria, fora dessa jornada.
 
 ## Anexos
 
-Upload de arquivos (imagens, PDF, Word, Excel, texto) em três lugares:
-formulário público (`/solicitar`), registro interno (`/tickets/new`) e na
-própria tela de detalhe do chamado. Limites do MVP (seção 16 da
+Upload de arquivos (imagens, PDF, Word, Excel, texto) em dois lugares:
+registro interno (`/tickets/new`) e na própria tela de detalhe do chamado. O
+formulário público `/solicitar` não aceita anexos. Limites do MVP (seção 16 da
 especificação): até 5 arquivos por chamado, 10MB cada, lista fixa de tipos
 permitidos (`services/ticket/attachmentService.ts`).
 
@@ -351,9 +358,9 @@ permitidos (`services/ticket/attachmentService.ts`).
   Storage — nunca público. Download sempre via link assinado de 5 minutos
   (`/api/tickets/[id]/attachments/[attachmentId]/download`), nunca URL
   direta.
-- **Upload no formulário público**: como quem preenche `/solicitar` não tem
-  sessão, o upload logo após a criação do chamado é autorizado pelo PIN de
-  4 dígitos daquele chamado específico (não só pelo id na URL).
+- **Upload no formulário público**: removido — a tela `/solicitar` não envia
+  anexos. A rota `/api/public/tickets/[id]/attachments` continua no projeto
+  (autorizada pelo PIN do chamado), mas não é mais chamada por nenhuma tela.
 - **Limite prático em produção (Vercel)**: o corpo de uma requisição para
   uma Serverless Function tem um teto (por volta de 4,5MB no plano
   gratuito da Vercel, dependendo da configuração) — menor que os 10MB

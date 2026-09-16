@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { TICKET_BRANCHES } from "@/types/domain";
 
 interface Category {
   id: string;
@@ -9,17 +10,12 @@ interface Category {
   subcategories: { id: string; name: string }[];
 }
 
-interface Department {
-  id: string;
-  name: string;
-}
-
 export default function NewTicketPage() {
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
   const [requesterName, setRequesterName] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
+  const [departmentName, setDepartmentName] = useState("");
+  const [branch, setBranch] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -34,9 +30,6 @@ export default function NewTicketPage() {
     fetch("/api/categories?active=1")
       .then((r) => r.json())
       .then((d) => setCategories(d.categories ?? []));
-    fetch("/api/departments")
-      .then((r) => r.json())
-      .then((d) => setDepartments(d.departments ?? []));
   }, []);
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
@@ -51,7 +44,8 @@ export default function NewTicketPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         requester_name: requesterName,
-        department_id: departmentId,
+        department_name: departmentName,
+        branch,
         title,
         description,
         category_id: categoryId,
@@ -106,16 +100,24 @@ export default function NewTicketPage() {
 
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">Setor</label>
-          <select
+          <input
             className="input"
             required
-            value={departmentId}
-            onChange={(e) => setDepartmentId(e.target.value)}
-          >
+            minLength={2}
+            maxLength={120}
+            value={departmentName}
+            onChange={(e) => setDepartmentName(e.target.value)}
+            placeholder="Ex.: Secretaria de Administração"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-ink">Sede</label>
+          <select className="input" required value={branch} onChange={(e) => setBranch(e.target.value)}>
             <option value="">Selecione</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
+            {TICKET_BRANCHES.map((b) => (
+              <option key={b} value={b}>
+                {b}
               </option>
             ))}
           </select>

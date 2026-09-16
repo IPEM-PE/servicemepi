@@ -43,6 +43,17 @@ export interface Department {
   name: string;
 }
 
+// Sedes do órgão atendidas pelo Service Desk — lista fixa, usada no formulário
+// e repetida no check constraint de tickets.branch (migração 0013).
+export const TICKET_BRANCHES = [
+  "Sede Recife",
+  "Regional Suape",
+  "Regional Petrolina",
+  "Regional Caruaru",
+] as const;
+
+export type TicketBranch = (typeof TICKET_BRANCHES)[number];
+
 export interface AssignedTechnician {
   full_name: string;
 }
@@ -55,7 +66,13 @@ export interface Ticket {
   description: string;
   category_id: string;
   subcategory_id: string | null;
-  department_id: string;
+  // Setor informado por quem abriu o chamado, em texto livre.
+  department_name: string;
+  // Sede de origem; nulo apenas em chamados anteriores à lista de sedes.
+  branch: TicketBranch | null;
+  // Legado: apontava para a tabela departments antes de o setor virar texto
+  // livre — só os chamados antigos têm valor aqui.
+  department_id: string | null;
   priority: TicketPriority;
   status: TicketStatus;
   requester_id: string | null;

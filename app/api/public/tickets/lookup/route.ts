@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   const { data: ticket, error } = await admin
     .from("tickets")
     .select(
-      "id, protocol, title, status, priority, access_pin, created_at, resolved_at, closed_at, categories(name), subcategories(name), departments(name)"
+      "id, protocol, title, status, priority, access_pin, created_at, resolved_at, closed_at, categories(name), subcategories(name)"
     )
     .eq("access_pin", pin)
     .maybeSingle();
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       closed_at: ticket.closed_at,
       category: (ticket as any).categories?.name ?? null,
       subcategory: (ticket as any).subcategories?.name ?? null,
-      department: (ticket as any).departments?.name ?? null,
+      department: (ticket as any).department_name ?? null,
     },
     comments: (comments ?? []).map((comment: any) => {
       const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
