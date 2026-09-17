@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { TICKET_BRANCHES } from "@/types/domain";
+import { SEDE_RECIFE, TICKET_BRANCH_LABELS, TICKET_BRANCHES } from "@/types/domain";
 
 interface Category {
   id: string;
@@ -99,28 +99,38 @@ export default function NewTicketPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-ink">Setor</label>
-          <input
+          <label className="mb-1 block text-sm font-medium text-ink">Sede</label>
+          <select
             className="input"
             required
-            minLength={2}
-            maxLength={120}
-            value={departmentName}
-            onChange={(e) => setDepartmentName(e.target.value)}
-            placeholder="Ex.: Secretaria de Administração"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-ink">Sede</label>
-          <select className="input" required value={branch} onChange={(e) => setBranch(e.target.value)}>
+            value={branch}
+            onChange={(e) => {
+              const next = e.target.value;
+              setBranch(next);
+              if (next !== SEDE_RECIFE) setDepartmentName("");
+            }}
+          >
             <option value="">Selecione</option>
             {TICKET_BRANCHES.map((b) => (
               <option key={b} value={b}>
-                {b}
+                {TICKET_BRANCH_LABELS[b]}
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-ink">Setor</label>
+          <input
+            className={`input ${branch !== SEDE_RECIFE ? "opacity-50 cursor-not-allowed bg-paper" : ""}`}
+            required={branch === SEDE_RECIFE}
+            disabled={branch !== SEDE_RECIFE}
+            minLength={branch === SEDE_RECIFE ? 2 : undefined}
+            maxLength={120}
+            value={departmentName}
+            onChange={(e) => setDepartmentName(e.target.value)}
+            placeholder={branch === SEDE_RECIFE ? "Ex.: Secretaria de Administração" : "Disponível apenas para Recife"}
+          />
         </div>
 
         <div>

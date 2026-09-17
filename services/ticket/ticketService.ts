@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { TICKET_BRANCHES, type Ticket, type TicketPriority, type TicketStatus } from "@/types/domain";
+import {
+  SEDE_RECIFE,
+  TICKET_BRANCHES,
+  type Ticket,
+  type TicketPriority,
+  type TicketStatus,
+} from "@/types/domain";
 import { assertTransition } from "./stateMachine";
 import { addBusinessMinutes } from "./slaCalculator";
 
@@ -16,8 +22,8 @@ const requesterFields = {
 const departmentNameField = z
   .string()
   .trim()
-  .min(2, { message: "Informe o seu setor." })
-  .max(120, { message: "O setor deve ter no máximo 120 caracteres." });
+  .max(120, { message: "O setor deve ter no máximo 120 caracteres." })
+  .optional();
 
 // Sede de origem: lista fixa (os mesmos valores do check constraint de
 // tickets.branch no banco).
@@ -57,6 +63,10 @@ export async function createTicket(
   input: z.infer<typeof createTicketStaffSchema>,
   options: { createdBy: string | null; source: "public" | "web" | "slack" }
 ): Promise<Ticket> {
+  if (input.branch === SEDE_RECIFE && (input.department_name ?? "").trim().length < 2) {
+    throw new DomainError("Informe o seu setor.");
+  }
+
   const { data: ticket, error } = await supabase
     .from("tickets")
     .insert({
@@ -64,7 +74,10 @@ export async function createTicket(
       description: input.description,
       category_id: input.category_id,
       subcategory_id: input.subcategory_id ?? null,
-      department_name: input.department_name,
+      department_name:
+        input.branch === SEDE_RECIFE
+          ? (input.department_name ?? "").trim()
+          : "Não se aplica",
       branch: input.branch,
       priority: input.priority,
       requester_name: input.requester_name,
