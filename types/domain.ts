@@ -47,12 +47,21 @@ export interface Department {
 // e repetida no check constraint de tickets.branch (migração 0013).
 export const TICKET_BRANCHES = [
   "Sede Recife",
-  "Regional Suape",
   "Regional Petrolina",
   "Regional Caruaru",
+  "Regional Suape",
 ] as const;
 
 export type TicketBranch = (typeof TICKET_BRANCHES)[number];
+
+export const TICKET_BRANCH_LABELS: Record<TicketBranch, string> = {
+  "Sede Recife": "Recife",
+  "Regional Petrolina": "Petrolina",
+  "Regional Caruaru": "Caruaru",
+  "Regional Suape": "Suape",
+};
+
+export const SEDE_RECIFE: TicketBranch = "Sede Recife";
 
 export interface AssignedTechnician {
   full_name: string;
