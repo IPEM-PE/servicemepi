@@ -94,7 +94,7 @@ export default function TicketDetailPage() {
 
   if (!data) return <p className="text-sm text-low">Carregando...</p>;
 
-  const { ticket, comments, history } = data;
+  const { ticket, comments, history, feedback } = data;
 
   async function changeStatus(status: TicketStatus) {
     setBusy(true);
@@ -218,6 +218,22 @@ export default function TicketDetailPage() {
           <div className="mt-2 rounded-sm bg-paper px-3 py-2 text-xs text-ink">
             Solicitante: <span className="font-medium">{ticket.requester_name}</span>
           </div>
+          {feedback && (
+            <div className="mt-4 rounded-sm border border-line bg-paper px-3 py-3 text-sm">
+              <p className="mb-1 font-semibold text-ink">Avaliação do solicitante</p>
+              <p className="text-low">
+                Sistema: {feedback.easy_to_use === "facil" ? "fácil" : feedback.easy_to_use === "dificil" ? "difícil" : "mais ou menos"}
+                {" · "}
+                Problema: {feedback.problem_resolved === "sim" ? "resolvido" : feedback.problem_resolved === "nao" ? "não resolvido" : "em parte"}
+              </p>
+              {feedback.why_text && <p className="mt-2 whitespace-pre-wrap text-ink">{feedback.why_text}</p>}
+              {feedback.extra_text && (
+                <p className="mt-2 whitespace-pre-wrap text-ink">
+                  Sugestão: {feedback.extra_text}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="card">

@@ -141,11 +141,25 @@ export default function SolicitarPage() {
 
           <StatusJourney status="NOVO" />
 
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <Link href="/acompanhar" className="btn-primary flex-1">
-              Acompanhar este chamado
+          <div className="mt-6 rounded-lg border-2 border-accent/40 bg-accent/5 px-4 py-3 text-left">
+            <p className="text-base font-semibold text-ink">
+              Próximo passo: aperte o botão azul abaixo
+            </p>
+            <p className="mt-1 text-sm text-low">
+              Para ver o andamento deste chamado, clique em{" "}
+              <span className="font-semibold text-ink">“Acompanhar este chamado”</span>.
+              Não feche esta tela sem apertar o botão.
+            </p>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2">
+            <Link
+              href="/acompanhar"
+              className="btn-primary w-full py-3 text-base font-semibold"
+            >
+              ↓ Acompanhar este chamado
             </Link>
-            <button className="btn-secondary flex-1" onClick={() => window.location.reload()}>
+            <button className="btn-secondary w-full" onClick={() => window.location.reload()}>
               Abrir outro chamado
             </button>
           </div>
