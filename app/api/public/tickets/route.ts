@@ -14,7 +14,7 @@ const bodySchema = createTicketPublicSchema.extend({
 // RLS) apenas neste endpoint, com validação estrita do payload via zod —
 // é a única porta de entrada de dados não autenticados no sistema.
 export async function POST(request: NextRequest) {
-  const allowed = await checkRateLimit(request, "create_ticket", { maxAttempts: 5, windowMinutes: 30 });
+  const allowed = await checkRateLimit(request, "create_ticket", { maxAttempts: 50, windowMinutes: 60 });
   if (!allowed) {
     return NextResponse.json(
       { error: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo." },
