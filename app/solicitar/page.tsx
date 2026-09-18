@@ -142,22 +142,40 @@ export default function SolicitarPage() {
           <StatusJourney status="NOVO" />
 
           <div className="mt-6 rounded-lg border-2 border-accent/40 bg-accent/5 px-4 py-3 text-left">
-            <p className="text-base font-semibold text-ink">
-              Próximo passo: aperte o botão azul abaixo
-            </p>
-            <p className="mt-1 text-sm text-low">
-              Para ver o andamento deste chamado, clique em{" "}
-              <span className="font-semibold text-ink">“Acompanhar este chamado”</span>.
-              Não feche esta tela sem apertar o botão.
-            </p>
+            <p className="text-base font-semibold text-ink">Faça nesta ordem:</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-low">
+              <li>
+                Primeiro, copie o código de 4 dígitos (botão{" "}
+                <span className="font-semibold text-ink">Copiar código</span> abaixo).
+              </li>
+              <li>
+                Depois, clique em{" "}
+                <span className="font-semibold text-ink">Acompanhar este chamado</span>.
+              </li>
+            </ol>
           </div>
 
           <div className="mt-4 flex flex-col gap-2">
+            <button
+              type="button"
+              className="btn-secondary w-full py-3 text-base font-semibold"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(result.accessPin);
+                  setPinCopied(true);
+                  setTimeout(() => setPinCopied(false), 2000);
+                } catch {
+                  setPinCopied(false);
+                }
+              }}
+            >
+              {pinCopied ? "Código copiado" : "1. Copiar código"}
+            </button>
             <Link
               href="/acompanhar"
               className="btn-primary w-full py-3 text-base font-semibold"
             >
-              ↓ Acompanhar este chamado
+              2. Acompanhar este chamado
             </Link>
             <button className="btn-secondary w-full" onClick={() => window.location.reload()}>
               Abrir outro chamado
