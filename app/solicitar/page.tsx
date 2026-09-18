@@ -24,6 +24,7 @@ export default function SolicitarPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ protocol: string; accessPin: string } | null>(null);
+  const [pinCopied, setPinCopied] = useState(false);
 
   const turnstileRef = useRef<HTMLDivElement>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -106,10 +107,33 @@ export default function SolicitarPage() {
       <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
         <div className="card w-full max-w-md text-center">
           <p className="mb-1 text-sm text-low">Chamado registrado com sucesso</p>
-          <p className="mb-1 font-mono text-2xl text-ink">{result.protocol}</p>
-          <p className="mb-4 text-sm text-low">
-            Código de acesso: <span className="font-mono font-medium text-ink">{result.accessPin}</span>
-          </p>
+          <div className="mb-1 flex items-center justify-center gap-2">
+            <p className="text-sm text-low">
+              Código de acesso:{" "}
+              <span className="font-mono text-2xl font-medium text-ink">{result.accessPin}</span>
+            </p>
+            <button
+              type="button"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line text-ink hover:bg-paper"
+              title="Copiar código de acesso"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(result.accessPin);
+                  setPinCopied(true);
+                  setTimeout(() => setPinCopied(false), 2000);
+                } catch {
+                  setPinCopied(false);
+                }
+              }}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+            </button>
+          </div>
+          {pinCopied && <p className="mb-1 text-xs text-accent">Código copiado</p>}
+          <p className="mb-4 font-mono text-xs text-low">{result.protocol}</p>
           <p className="mb-6 text-sm text-low">
             Guarde somente o código de 4 dígitos. O protocolo será localizado automaticamente ao
             acompanhar este chamado.
