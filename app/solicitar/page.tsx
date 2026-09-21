@@ -25,6 +25,7 @@ export default function SolicitarPage() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ protocol: string; accessPin: string } | null>(null);
   const [pinCopied, setPinCopied] = useState(false);
+  const [showCopiedNotice, setShowCopiedNotice] = useState(false);
 
   const turnstileRef = useRef<HTMLDivElement>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -102,6 +103,16 @@ export default function SolicitarPage() {
     setResult({ protocol: data.protocol, accessPin: data.access_pin });
   }
 
+  async function copyAccessPin(pin: string) {
+    try {
+      await navigator.clipboard.writeText(pin);
+      setPinCopied(true);
+      setShowCopiedNotice(true);
+    } catch {
+      setShowCopiedNotice(false);
+    }
+  }
+
   if (result) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
@@ -116,15 +127,7 @@ export default function SolicitarPage() {
               type="button"
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line text-ink hover:bg-paper"
               title="Copiar código de acesso"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(result.accessPin);
-                  setPinCopied(true);
-                  setTimeout(() => setPinCopied(false), 2000);
-                } catch {
-                  setPinCopied(false);
-                }
-              }}
+              onClick={() => copyAccessPin(result.accessPin)}
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
                 <rect x="9" y="9" width="13" height="13" rx="2" />
@@ -132,7 +135,14 @@ export default function SolicitarPage() {
               </svg>
             </button>
           </div>
-          {pinCopied && <p className="mb-1 text-xs text-accent">Código copiado</p>}
+          {showCopiedNotice && (
+            <div
+              role="status"
+              className="mb-3 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+            >
+              Código de 4 dígitos copiado! Agora você pode acompanhar o chamado.
+            </div>
+          )}
           <p className="mb-4 font-mono text-xs text-low">{result.protocol}</p>
           <p className="mb-6 text-sm text-low">
             Guarde somente o código de 4 dígitos. O protocolo será localizado automaticamente ao
@@ -159,27 +169,27 @@ export default function SolicitarPage() {
             <button
               type="button"
               className="btn-secondary w-full py-3 text-base font-semibold"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(result.accessPin);
-                  setPinCopied(true);
-                  setTimeout(() => setPinCopied(false), 2000);
-                } catch {
-                  setPinCopied(false);
-                }
-              }}
+              onClick={() => copyAccessPin(result.accessPin)}
             >
               {pinCopied ? "Código copiado" : "1. Copiar código"}
             </button>
-            <Link
-              href="/acompanhar"
-              className="btn-primary w-full py-3 text-base font-semibold"
-            >
-              2. Acompanhar este chamado
-            </Link>
-            <button className="btn-secondary w-full" onClick={() => window.location.reload()}>
-              Abrir outro chamado
-            </button>
+            {pinCopied ? (
+              <Link
+                href="/acompanhar"
+                className="btn-primary w-full py-3 text-base font-semibold"
+              >
+                2. Acompanhar este chamado
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="btn-primary w-full cursor-not-allowed py-3 text-base font-semibold opacity-50"
+                title="Copie o código de 4 dígitos antes de acompanhar o chamado"
+              >
+                2. Acompanhar este chamado
+              </button>
+            )}
           </div>
         </div>
       </div>
