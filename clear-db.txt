@@ -1,0 +1,10 @@
+-- 1. Limpa os chamados e tudo que depende deles (anexos, comentários, histórico de status)
+TRUNCATE TABLE tickets RESTART IDENTITY CASCADE;
+
+-- 2. Zera o contador de protocolo do ano atual
+UPDATE ticket_protocol_counters
+SET last_value = 0
+WHERE year = extract(year from now())::int;
+
+-- Ou, se preferir remover a linha (a função recria sozinha no próximo chamado):
+-- DELETE FROM ticket_protocol_counters WHERE year = extract(year from now())::int;
