@@ -13,6 +13,7 @@ interface Category {
 
 export default function SolicitarPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [requesterName, setRequesterName] = useState("");
   const [departmentName, setDepartmentName] = useState("");
   const [branch, setBranch] = useState("");
@@ -34,6 +35,13 @@ export default function SolicitarPage() {
     fetch("/api/categories?active=1")
       .then((r) => r.json())
       .then((d) => setCategories(d.categories ?? []));
+    fetch("/api/departments")
+      .then((r) => r.json())
+      .then((d) =>
+        setDepartments(
+          (d.departments ?? []).filter((x: { name: string }) => x.name !== "Não informado")
+        )
+      );
   }, []);
 
   // Carrega o widget do Cloudflare Turnstile só se o site key estiver
@@ -237,16 +245,22 @@ export default function SolicitarPage() {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-ink">Seu setor</label>
-            <input
+            <select
               className={`input ${branch !== SEDE_RECIFE ? "opacity-50 cursor-not-allowed bg-paper" : ""}`}
               required={branch === SEDE_RECIFE}
               disabled={branch !== SEDE_RECIFE}
-              minLength={branch === SEDE_RECIFE ? 2 : undefined}
-              maxLength={120}
               value={departmentName}
               onChange={(e) => setDepartmentName(e.target.value)}
-              placeholder={branch === SEDE_RECIFE ? "Ex.: Secretaria de Administração" : "Disponível apenas para Recife"}
-            />
+            >
+              <option value="">
+                {branch === SEDE_RECIFE ? "Selecione o setor" : "Disponível apenas para Recife"}
+              </option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.name}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
