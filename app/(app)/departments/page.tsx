@@ -69,9 +69,8 @@ export default function DepartmentsPage() {
     <div className="max-w-2xl">
       <h1 className="mb-1 font-display text-2xl text-ink">Setores</h1>
       <p className="mb-6 text-sm text-low">
-        Setor/área a que pertence cada usuário da equipe (cadastro de Técnico/Admin, em Usuários).
-        O setor informado nos chamados é digitado por quem abre a solicitação e não usa esta
-        lista.
+        Cadastre, edite ou exclua os setores que aparecem na lista do formulário de chamado
+        (sede Recife). A mesma lista também pode ser usada no cadastro de Técnico/Admin, em Usuários.
       </p>
 
       <form onSubmit={handleCreate} className="card mb-6 space-y-3">

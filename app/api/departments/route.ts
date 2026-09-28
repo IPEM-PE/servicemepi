@@ -4,8 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({ name: z.string().min(2).max(80) });
 
-// Cadastro usado pelos perfis da equipe (Tela Usuários -> Setores). O setor do
-// chamado em si é texto livre e não consulta esta rota.
+// Lista de setores: formulário de chamado (sede Recife) e cadastro da equipe.
 export async function GET() {
   const supabase = createClient();
   const { data, error } = await supabase.from("departments").select("*").order("name");
