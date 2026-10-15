@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { getPollIntervalMs } from "@/lib/pollInterval";
+import { BACKGROUND_POLL_MS, getPollIntervalMs } from "@/lib/pollInterval";
 
 const BASE_TITLE = "Service MEPI";
 
@@ -17,7 +17,8 @@ export function useOpenTicketsCount() {
  * Mantém o título da aba e a navegação sincronizados com a fila de chamados,
  * no estilo do contador de não lidos do Gmail. A atualização é feita sozinha
  * por polling no mesmo ritmo da lista de chamados (8s no expediente, 1x por
- * hora fora dele), pausando quando a aba não está visível.
+ * hora fora dele). Com a aba em segundo plano o ritmo cai para 1x/min, mas o
+ * polling continua rodando: o número aparece sozinho, sem precisar clicar na aba.
  */
 export function TicketNotificationsProvider({ children }: { children: React.ReactNode }) {
   const [count, setCount] = useState(0);
@@ -42,33 +43,34 @@ export function TicketNotificationsProvider({ children }: { children: React.Reac
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
-    let stopped = false;
+    let cancelled = false;
 
     function scheduleNext() {
-      if (stopped) return;
+      if (cancelled) return;
+      // Aba oculta continua consultando — senão o título congela quando o
+      // usuário está em outra aba —, só que mais devagar.
+      const delay =
+        document.visibilityState === "visible" ? getPollIntervalMs() : BACKGROUND_POLL_MS;
       timeoutId = setTimeout(async () => {
         await refresh();
         scheduleNext();
-      }, getPollIntervalMs());
+      }, delay);
     }
 
+    // Trocar de aba (ou voltar o foco) não espera o próximo ciclo: atualiza já
+    // e reagenda no ritmo da nova visibilidade.
     function handleVisibility() {
-      if (document.visibilityState === "visible") {
-        stopped = false;
-        refresh();
-        scheduleNext();
-      } else {
-        stopped = true;
-        if (timeoutId) clearTimeout(timeoutId);
-      }
+      if (timeoutId) clearTimeout(timeoutId);
+      refresh();
+      scheduleNext();
     }
 
-    if (document.visibilityState === "visible") scheduleNext();
+    scheduleNext();
     window.addEventListener("focus", handleVisibility);
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
-      stopped = true;
+      cancelled = true;
       if (timeoutId) clearTimeout(timeoutId);
       window.removeEventListener("focus", handleVisibility);
       document.removeEventListener("visibilitychange", handleVisibility);
