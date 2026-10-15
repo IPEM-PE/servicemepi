@@ -8,6 +8,12 @@ const BUSINESS_END_MINUTES = 14 * 60 + 30; // 14:30
 export const BUSINESS_HOURS_POLL_MS = 8_000; // a cada 8s dentro do expediente
 export const OFF_HOURS_POLL_MS = 60 * 60 * 1000; // a cada 1h fora do expediente
 
+// Aba em segundo plano: continua consultando para o título da aba se atualizar
+// sozinho (estilo Gmail), mas devagar — o usuário está em outra aba. De
+// qualquer forma o navegador estrangula timers de aba oculta para ~1x/min
+// depois de alguns minutos.
+export const BACKGROUND_POLL_MS = 60_000; // a cada 1min com a aba oculta
+
 export function isBusinessHours(date: Date = new Date()): boolean {
   const minutesNow = date.getHours() * 60 + date.getMinutes();
   return (
