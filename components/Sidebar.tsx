@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { formatTicketCount, useOpenTicketsCount } from "@/components/TicketNotifications";
 import { ROLE_LABELS, type RoleName } from "@/types/domain";
 import {
   IconBuilding,
@@ -59,6 +60,18 @@ function initials(name: string) {
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
+// Contador de chamados abertos no estilo "não lidos" do Gmail: só aparece
+// quando há fila e é abreviado em 99+ para não esticar a navegação.
+function TicketCountBadge({ count, className = "" }: { count: number; className?: string }) {
+  if (count <= 0) return null;
+  return (
+    <span className={`nav-count ${className}`} title={`${count} chamados abertos`}>
+      <span aria-hidden="true">{formatTicketCount(count)}</span>
+      <span className="sr-only">{count} chamados abertos</span>
+    </span>
+  );
+}
+
 function BrandMark() {
   return (
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold tracking-tight text-white shadow-rail">
@@ -72,6 +85,7 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
   const router = useRouter();
   const supabase = createClient();
   const [open, setOpen] = useState(false);
+  const openTickets = useOpenTicketsCount();
 
   // Fecha a gaveta do celular automaticamente ao navegar para outra tela.
   useEffect(() => {
@@ -129,6 +143,9 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
                       >
                         <Icon className="h-[18px] w-[18px] shrink-0" />
                         <span className="truncate">{item.label}</span>
+                        {item.href === "/tickets" ? (
+                          <TicketCountBadge count={openTickets} className="ml-auto" />
+                        ) : null}
                       </Link>
                     );
                   })}
@@ -168,7 +185,10 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
       <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/10 bg-brand-950 px-4 py-3 md:hidden">
         <div className="flex items-center gap-2.5">
           <BrandMark />
-          <p className="font-display text-[15px] font-semibold tracking-tight text-white">Service MEPI</p>
+          <div className="flex items-center gap-2">
+            <p className="font-display text-[15px] font-semibold tracking-tight text-white">Service MEPI</p>
+            <TicketCountBadge count={openTickets} />
+          </div>
         </div>
         <button
           onClick={() => setOpen(true)}

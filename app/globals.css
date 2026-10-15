@@ -180,6 +180,11 @@
     @apply bg-white text-brand-800 shadow-card hover:bg-white hover:text-brand-800;
   }
 
+  /* Contador de chamados abertos — mesmo espírito do "não lidos" do Gmail. */
+  .nav-count {
+    @apply inline-flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-2xs font-semibold text-white;
+  }
+
   .tabs {
     @apply flex items-center gap-1 border-b border-line;
   }
