@@ -74,6 +74,10 @@ reaproveite as mesmas funções (`createTicket`, `assignTicket`, `changeStatus`,
 - Lista e detalhe de chamados atualizam sozinhos (sem precisar de F5): a
   cada 8s dentro do expediente (seg-sex, 07:30–14:30) e a cada 1h fora
   disso — ajustável em `lib/pollInterval.ts`.
+- **Contador de chamados abertos na aba** (`Service MEPI (3)`, no estilo dos
+  não lidos do Gmail) e no item "Chamados" do menu, atualizado por Supabase
+  Realtime (`supabase/migrations/0015_tickets_realtime.sql`) — o número muda
+  com a aba em segundo plano, sem apertar F5.
 - Dashboard com os indicadores essenciais da seção 9 da especificação.
 - RBAC simplificado: só **Técnico** e **Admin** têm conta e são reforçados
   por RLS em **todas** as tabelas de negócio (o solicitante não loga, então
@@ -131,7 +135,7 @@ supabase db push
 ```
 
 **Se você já tinha aplicado as migrações antes desta versão**, rode também
-as migrações mais novas que ainda não aplicou (`0006` a `0013`) — o
+as migrações mais novas que ainda não aplicou (`0006` a `0015`) — o
 `supabase db push` já cuida disso automaticamente se você não tiver pulado
 nenhuma migração; se aplicou manualmente via SQL Editor antes, rode os
 arquivos específicos também, **nesta ordem**:
@@ -142,6 +146,8 @@ arquivos específicos também, **nesta ordem**:
   obrigatória de senha, log anti-abuso e bucket de anexos.
 - `0013_ticket_department_text_branch_categories.sql` — setor do chamado em
   texto livre, sede de origem e remoção da categoria "Sistemas".
+- `0015_tickets_realtime.sql` — habilita Supabase Realtime na tabela
+  `tickets` (publicação `supabase_realtime`) para o contador da aba.
 
 Crie o primeiro usuário Administrador (edite `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD` no `.env.local` antes, se quiser outro e-mail/senha):
@@ -275,6 +281,14 @@ IP e captcha opcional (Turnstile) já estão implementados — ver a seção
 "Proteção contra abuso nas rotas públicas" mais abaixo.
 
 ## Notificação da equipe quando chega um chamado novo
+
+Com a área logada aberta em alguma aba, o contador de chamados abertos aparece
+no **título da aba** (`Service MEPI (3)`), no item "Chamados" do menu e na barra
+do celular — ver `components/TicketNotifications.tsx`. Ele atualiza sozinho por
+**Supabase Realtime** (WebSocket; migration `0015`), então o número muda mesmo
+com a aba em segundo plano. O polling descrito acima continua como rede de
+segurança, para o caso de o socket cair (máquina que dormiu, rede instável) ou
+do Realtime estar indisponível.
 
 Nesta versão, a equipe de TI precisa entrar no sistema pra ver chamados
 novos (a lista se atualiza sozinha, ver seção acima, mas ainda exige estar
