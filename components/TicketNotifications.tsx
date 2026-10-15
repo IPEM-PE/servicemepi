@@ -1,10 +1,24 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { usePathname } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { BACKGROUND_POLL_MS, getPollIntervalMs } from "@/lib/pollInterval";
 
 const BASE_TITLE = "Service MEPI";
+
+// Eventos do Realtime chegam em rajada (ex.: alteração em lote); agrupa para não
+// disparar um fetch por linha alterada. Só o aviso é agrupado — o valor em si
+// vem sempre do endpoint, que já aplica a RLS.
+const REALTIME_DEBOUNCE_MS = 400;
 
 const OpenTicketsContext = createContext(0);
 
@@ -15,14 +29,25 @@ export function useOpenTicketsCount() {
 
 /**
  * Mantém o título da aba e a navegação sincronizados com a fila de chamados,
- * no estilo do contador de não lidos do Gmail. A atualização é feita sozinha
- * por polling no mesmo ritmo da lista de chamados (8s no expediente, 1x por
- * hora fora dele). Com a aba em segundo plano o ritmo cai para 1x/min, mas o
- * polling continua rodando: o número aparece sozinho, sem precisar clicar na aba.
+ * no estilo do contador de não lidos do Gmail.
+ *
+ * A atualização normal vem por **push**: uma assinatura do Supabase Realtime
+ * avisa quando qualquer chamado é criado ou muda de status, e o contador
+ * reconfere o total. Isso funciona com a aba em segundo plano, que é onde o
+ * polling sozinho falha — o navegador estrangula (e depois congela) timers de
+ * aba oculta, então o título ficava congelado até o usuário clicar na aba.
+ *
+ * O polling continua como rede de segurança (socket caído, máquina que dormiu,
+ * Realtime indisponível): 8s no expediente, 1h fora dele e 1min com a aba em
+ * segundo plano. Foco/visibilidade e troca de tela também forçam uma consulta.
  */
 export function TicketNotificationsProvider({ children }: { children: React.ReactNode }) {
   const [count, setCount] = useState(0);
   const pathname = usePathname();
+  // Uma instância só para o provider inteiro: o cliente guarda a sessão e é ele
+  // que mantém o WebSocket do Realtime.
+  const supabase = useMemo(() => createClient(), []);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -34,6 +59,46 @@ export function TicketNotificationsProvider({ children }: { children: React.Reac
       // Rede instável: mantém o último valor e tenta de novo no próximo ciclo.
     }
   }, []);
+
+  const scheduleRefresh = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(refresh, REALTIME_DEBOUNCE_MS);
+  }, [refresh]);
+
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    },
+    []
+  );
+
+  // Push: qualquer mudança em `tickets` que o usuário possa ver vira um aviso.
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let stopped = false;
+
+    async function subscribe() {
+      // O Realtime aplica a RLS por evento, então o canal precisa do token do
+      // usuário: assinar antes de a sessão carregar deixaria o canal sem
+      // autorização e nenhum evento chegaria.
+      const { data } = await supabase.auth.getSession();
+      if (stopped) return;
+      const token = data.session?.access_token;
+      if (token) supabase.realtime.setAuth(token);
+
+      channel = supabase
+        .channel("tickets-notifications")
+        .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, scheduleRefresh)
+        .subscribe();
+    }
+
+    subscribe();
+
+    return () => {
+      stopped = true;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [supabase, scheduleRefresh]);
 
   // Ao trocar de tela o contador não espera o próximo ciclo: quem resolve um
   // chamado e volta para a lista deve ver o número cair na hora.
