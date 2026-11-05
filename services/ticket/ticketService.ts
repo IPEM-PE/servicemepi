@@ -9,6 +9,7 @@ import {
 } from "@/types/domain";
 import { assertTransition } from "./stateMachine";
 import { addBusinessMinutes } from "./slaCalculator";
+import { notifyTicketEvent } from "./pushNotify";
 
 // Base comum: quem abre o chamado (solicitante) não tem conta no sistema —
 // é identificado por nome (obrigatório) e contato (opcional) em texto livre.
@@ -93,6 +94,7 @@ export async function createTicket(
 
   await recordHistory(supabase, ticket.id, options.createdBy, "created", null, ticket.status);
   await initializeSla(supabase, ticket.id, ticket.priority as TicketPriority);
+  void notifyTicketEvent(ticket, "created");
 
   return ticket as Ticket;
 }
@@ -179,6 +181,7 @@ export async function assignTicket(
   if (from !== to) {
     await recordHistory(supabase, ticketId, actorId, "status_changed", from, to);
   }
+  void notifyTicketEvent(updated, "assigned");
 
   return updated as Ticket;
 }
@@ -213,6 +216,7 @@ export async function changeStatus(
 
   await recordHistory(supabase, ticketId, actorId, "status_changed", from, toStatus);
   await handleSlaOnStatusChange(supabase, ticketId, from, toStatus);
+  void notifyTicketEvent(updated, "status");
 
   return updated as Ticket;
 }

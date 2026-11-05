@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as XLSX from "xlsx";
 import { getPollIntervalMs } from "@/lib/pollInterval";
 import { STATUS_LABELS, type TicketStatus } from "@/types/domain";
 import { IconBoard, IconDownload, IconList, IconSearch } from "@/components/icons";
@@ -96,7 +95,6 @@ export function TicketsView({
     };
   }, [load]);
 
-  // Substituiu exportCsv — agora gera .xlsx com larguras de coluna definidas
   function exportXlsx() {
     const headers = [
       "Protocolo",
@@ -111,37 +109,30 @@ export function TicketsView({
       "Criado em",
     ];
 
-    const rows = tickets.map((t) => [
-      t.protocol,
-      t.title,
-      t.requester_name,
-      t.department_name,
-      t.branch ?? "",
-      t.categories?.name ?? "",
-      t.assigned_technician?.full_name ?? "",
-      t.priority,
-      STATUS_LABELS[t.status],
-      new Date(t.created_at).toLocaleDateString("pt-BR"),
-    ]);
+    const escape = (value: string) => `"${String(value).replace(/"/g, '""')}"`;
+    const rows = tickets.map((t) =>
+      [
+        t.protocol,
+        t.title,
+        t.requester_name,
+        t.department_name,
+        t.branch ?? "",
+        t.categories?.name ?? "",
+        t.assigned_technician?.full_name ?? "",
+        t.priority,
+        STATUS_LABELS[t.status],
+        new Date(t.created_at).toLocaleDateString("pt-BR"),
+      ].map(escape).join(";")
+    );
 
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-
-    ws["!cols"] = [
-      { wch: 18 }, // Protocolo
-      { wch: 32 }, // Título
-      { wch: 20 }, // Solicitante
-      { wch: 16 }, // Setor
-      { wch: 18 }, // Sede
-      { wch: 18 }, // Categoria
-      { wch: 22 }, // Atendente
-      { wch: 12 }, // Prioridade
-      { wch: 14 }, // Status
-      { wch: 12 }, // Criado em
-    ];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Chamados");
-    XLSX.writeFile(wb, `chamados-${view}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const csv = "\uFEFF" + [headers.map(escape).join(";"), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `chamados-${view}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
