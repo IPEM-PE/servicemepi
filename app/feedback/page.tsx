@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { PublicLogo } from "@/components/PublicLogo";
 
 type Easy = "facil" | "mais_ou_menos" | "dificil";
 type Resolved = "sim" | "nao" | "em_parte";
@@ -100,6 +101,7 @@ function FeedbackForm() {
     <div className="min-h-screen bg-paper px-4 py-10">
       <div className="mx-auto max-w-md">
         <div className="mb-6 text-center">
+          <PublicLogo />
           <h1 className="font-display text-2xl tracking-tight text-ink">Como foi usar o sistema?</h1>
           <p className="mt-2 text-sm text-low">
             São poucas perguntas. Aperte a opção que mais combina com você.

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PublicLogo } from "@/components/PublicLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,6 +34,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-paper px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
+          <PublicLogo />
           <p className="font-display text-2xl tracking-tight text-ink">Service MEPI</p>
           <p className="mt-1 text-sm text-low">Service Desk interno de TI</p>
         </div>

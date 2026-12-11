@@ -74,9 +74,7 @@ function TicketCountBadge({ count, className = "" }: { count: number; className?
 
 function BrandMark() {
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold tracking-tight text-white shadow-rail">
-      SM
-    </div>
+    <img src="/logos/logo_02.svg" alt="Service MEPI" className="h-12 w-12 shrink-0 rounded-md bg-white object-contain p-1 shadow-rail" />
   );
 }
 

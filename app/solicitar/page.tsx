@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StatusJourney } from "@/components/StatusJourney";
+import { PublicLogo } from "@/components/PublicLogo";
 import { SEDE_RECIFE, TICKET_BRANCH_LABELS, TICKET_BRANCHES } from "@/types/domain";
 
 interface Category {
@@ -208,6 +209,7 @@ export default function SolicitarPage() {
     <div className="min-h-screen bg-paper px-4 py-10">
       <div className="mx-auto max-w-xl">
         <div className="mb-6 text-center">
+          <PublicLogo />
           <p className="font-display text-2xl tracking-tight text-ink">Suporte de TI</p>
           <p className="mt-1 text-sm text-low">
             Descreva o problema abaixo. Você não precisa de login — depois de enviar, a comunicação
