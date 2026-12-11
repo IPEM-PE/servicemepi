@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { PublicLogo } from "@/components/PublicLogo";
 import { StatusJourney } from "@/components/StatusJourney";
 import { PRIORITY_LABELS, type TicketPriority, type TicketStatus } from "@/types/domain";
 
@@ -127,6 +128,7 @@ export default function AcompanharPage() {
     <div className="min-h-screen bg-paper px-4 py-10">
       <div className="mx-auto max-w-xl">
         <div className="mb-6 text-center">
+          <PublicLogo />
           <p className="font-display text-2xl tracking-tight text-ink">Acompanhar chamado</p>
           <p className="mt-1 text-sm text-low">
             Informe o código de acesso de 4 dígitos que você recebeu ao abrir o chamado. O
