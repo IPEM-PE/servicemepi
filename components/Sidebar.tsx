@@ -75,7 +75,11 @@ function TicketCountBadge({ count, className = "" }: { count: number; className?
 
 function BrandMark() {
   return (
-    <img src="/logos/logo_02.svg" alt="Service MEPI" className="h-12 w-12 shrink-0 rounded-md bg-white object-contain p-1 shadow-rail" />
+    <img
+      src="/logos/logo_02.svg"
+      alt="Service MEPI"
+      className="h-20 w-20 shrink-0 rounded-md bg-white object-contain p-1 shadow-rail"
+    />
   );
 }
 
@@ -148,7 +152,9 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
                         aria-current={active ? "page" : undefined}
                         className={`nav-item ${active ? "nav-item-active" : ""}`}
                       >
-                        <Icon className="h-[18px] w-[18px] shrink-0" />
+                        <Icon
+                          className={`shrink-0 ${item.href === "/dashboard" ? "h-5 w-5" : "h-[18px] w-[18px]"}`}
+                        />
                         <span className="truncate">{item.label}</span>
                         {item.href === "/tickets" ? (
                           <TicketCountBadge count={openTickets} className="ml-auto" />
