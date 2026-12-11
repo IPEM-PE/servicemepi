@@ -14,6 +14,7 @@ import {
   IconInbox,
   IconLogout,
   IconMenu,
+  IconPlus,
   IconTag,
   IconUsers,
   IconX,
@@ -122,6 +123,14 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
         </div>
 
         <nav aria-label="Navegação principal">
+          <Link
+            href="/tickets/new"
+            aria-current={pathname === "/tickets/new" ? "page" : undefined}
+            className="mb-5 flex items-center justify-center gap-2 rounded-sm bg-brand-600 px-3 py-2.5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700"
+          >
+            <IconPlus className="h-[18px] w-[18px] shrink-0" />
+            <span>Abrir chamado</span>
+          </Link>
           {NAV_GROUPS.map((group) => {
             const items = group.items.filter(isStaffOnly);
             if (items.length === 0) return null;
