@@ -19,12 +19,21 @@ const BASE_TITLE = "Service MEPI";
 // disparar um fetch por linha alterada. Só o aviso é agrupado — o valor em si
 // vem sempre do endpoint, que já aplica a RLS.
 const REALTIME_DEBOUNCE_MS = 400;
+const TICKET_AUDIO_VOLUME = 0.25;
 
 const OpenTicketsContext = createContext(0);
+const TicketSoundContext = createContext({ enabled: false, ready: false, toggle: () => {}, test: () => {} });
+
+const SOUND_ENABLED_KEY = "service-mepi-ticket-sound-enabled";
 
 /** Quantidade de chamados abertos visíveis para o usuário logado. */
 export function useOpenTicketsCount() {
   return useContext(OpenTicketsContext);
+}
+
+/** Preferência de aviso sonoro para a fila de chamados. */
+export function useTicketSound() {
+  return useContext(TicketSoundContext);
 }
 
 /**
@@ -43,22 +52,115 @@ export function useOpenTicketsCount() {
  */
 export function TicketNotificationsProvider({ children }: { children: React.ReactNode }) {
   const [count, setCount] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundReady, setSoundReady] = useState(false);
   const pathname = usePathname();
   // Uma instância só para o provider inteiro: o cliente guarda a sessão e é ele
   // que mantém o WebSocket do Realtime.
   const supabase = useMemo(() => createClient(), []);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ticketAudioRef = useRef<HTMLAudioElement | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const seenTicketIdsRef = useRef(new Set<string>());
+  const ticketBaselineLoadedRef = useRef(false);
+
+  useEffect(() => {
+    setSoundEnabled(window.localStorage.getItem(SOUND_ENABLED_KEY) === "true");
+  }, []);
+
+  const getTicketAudio = useCallback(() => {
+    const audio = ticketAudioRef.current ?? new Audio("/sounds/novo-chamado.mp3?v=20261214-1");
+    if (!ticketAudioRef.current) {
+      // Troca a URL para evitar que o navegador reutilize um recurso de áudio
+      // antigo que tenha ficado em cache.
+      ticketAudioRef.current = audio;
+      audio.preload = "auto";
+      audio.volume = TICKET_AUDIO_VOLUME;
+
+      // Aplica o ganho no fluxo de áudio decodificado. Isso evita depender do
+      // volume do elemento de mídia, que alguns navegadores/dispositivos ignoram.
+      try {
+        const context = new window.AudioContext();
+        const gain = context.createGain();
+        gain.gain.value = TICKET_AUDIO_VOLUME;
+        context.createMediaElementSource(audio).connect(gain);
+        gain.connect(context.destination);
+        audioContextRef.current = context;
+        audio.volume = 1;
+      } catch {
+        // Mantém a atenuação pelo volume do elemento em navegadores sem Web Audio.
+      }
+    }
+    return audio;
+  }, []);
+
+  const playTicketSound = useCallback(async () => {
+    const audio = getTicketAudio();
+    const resumeAudio =
+      audioContextRef.current && audioContextRef.current.state !== "running"
+        ? audioContextRef.current.resume()
+        : Promise.resolve();
+    audio.currentTime = 0;
+    // Inicia a mídia no mesmo gesto do clique para satisfazer o bloqueio de
+    // autoplay; o contexto retoma em paralelo antes de o áudio ser ouvido.
+    await Promise.all([resumeAudio, audio.play()]);
+  }, [getTicketAudio]);
+
+  const testSound = useCallback(() => {
+    void playTicketSound().then(() => setSoundReady(true)).catch(() => setSoundReady(false));
+  }, [playTicketSound]);
+
+  const toggleSound = useCallback(() => {
+
+    // Após recarregar, a preferência pode estar salva, mas o navegador exige
+    // um novo gesto para liberar o áudio nessa aba.
+    if (soundEnabled && !soundReady) {
+      testSound();
+      return;
+    }
+    const nextEnabled = !soundEnabled;
+    if (nextEnabled) {
+      testSound();
+    }
+    window.localStorage.setItem(SOUND_ENABLED_KEY, String(nextEnabled));
+    setSoundEnabled(nextEnabled);
+  }, [soundEnabled, soundReady, testSound]);
+
+  const playNewTicketSound = useCallback(() => {
+    if (!soundEnabled) return;
+    void playTicketSound().catch(() => {
+      // O navegador pode suspender o áudio; o próximo chamado tentará de novo.
+    });
+  }, [soundEnabled, playTicketSound]);
+
+  const notifyNewTicket = useCallback((ticketId: string) => {
+    if (seenTicketIdsRef.current.has(ticketId)) return;
+    seenTicketIdsRef.current.add(ticketId);
+    // Mantém a memória limitada caso a aba fique aberta por muito tempo.
+    if (seenTicketIdsRef.current.size > 500) {
+      const oldestId = seenTicketIdsRef.current.values().next().value;
+      if (oldestId) seenTicketIdsRef.current.delete(oldestId);
+    }
+    playNewTicketSound();
+  }, [playNewTicketSound]);
 
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/tickets/notifications", { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { count?: number };
+      const data = (await res.json()) as { count?: number; recentTicketIds?: string[] };
       setCount(typeof data.count === "number" ? data.count : 0);
+      const recentIds = data.recentTicketIds ?? [];
+      if (!ticketBaselineLoadedRef.current) {
+        recentIds.forEach((ticketId) => seenTicketIdsRef.current.add(ticketId));
+        ticketBaselineLoadedRef.current = true;
+      } else {
+        recentIds.forEach(notifyNewTicket);
+      }
     } catch {
       // Rede instável: mantém o último valor e tenta de novo no próximo ciclo.
     }
-  }, []);
+  }, [notifyNewTicket]);
 
   const scheduleRefresh = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -88,7 +190,13 @@ export function TicketNotificationsProvider({ children }: { children: React.Reac
 
       channel = supabase
         .channel("tickets-notifications")
-        .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, scheduleRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, (payload) => {
+          scheduleRefresh();
+          if (payload.eventType === "INSERT") {
+            const ticketId = (payload.new as { id?: string }).id;
+            if (ticketId) notifyNewTicket(ticketId);
+          }
+        })
         .subscribe();
     }
 
@@ -98,7 +206,7 @@ export function TicketNotificationsProvider({ children }: { children: React.Reac
       stopped = true;
       if (channel) supabase.removeChannel(channel);
     };
-  }, [supabase, scheduleRefresh]);
+  }, [supabase, scheduleRefresh, notifyNewTicket]);
 
   // Ao trocar de tela o contador não espera o próximo ciclo: quem resolve um
   // chamado e volta para a lista deve ver o número cair na hora.
@@ -154,7 +262,13 @@ export function TicketNotificationsProvider({ children }: { children: React.Reac
     []
   );
 
-  return <OpenTicketsContext.Provider value={count}>{children}</OpenTicketsContext.Provider>;
+  return (
+    <OpenTicketsContext.Provider value={count}>
+      <TicketSoundContext.Provider value={{ enabled: soundEnabled, ready: soundReady, toggle: toggleSound, test: testSound }}>
+        {children}
+      </TicketSoundContext.Provider>
+    </OpenTicketsContext.Provider>
+  );
 }
 
 /** Rótulo curto do contador — evita estourar a largura do chip em filas grandes. */
