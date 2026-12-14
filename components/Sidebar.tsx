@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { formatTicketCount, useOpenTicketsCount } from "@/components/TicketNotifications";
+import {
+  formatTicketCount,
+  useOpenTicketsCount,
+  useTicketSound,
+} from "@/components/TicketNotifications";
 import { ROLE_LABELS, type RoleName } from "@/types/domain";
 import {
   IconBuilding,
@@ -89,6 +93,7 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
   const supabase = createClient();
   const [open, setOpen] = useState(false);
   const openTickets = useOpenTicketsCount();
+  const { enabled: ticketSoundEnabled, ready: ticketSoundReady, toggle: toggleTicketSound, test: testTicketSound } = useTicketSound();
 
   // Fecha a gaveta do celular automaticamente ao navegar para outra tela.
   useEffect(() => {
@@ -127,14 +132,45 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
         </div>
 
         <nav aria-label="Navegação principal">
-          <Link
-            href="/tickets/new"
-            aria-current={pathname === "/tickets/new" ? "page" : undefined}
-            className="mb-5 flex items-center justify-center gap-2 rounded-sm bg-brand-600 px-3 py-2.5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700"
-          >
-            <IconPlus className="h-[18px] w-[18px] shrink-0" />
-            <span>Abrir chamado</span>
-          </Link>
+          <div className="mb-5 grid grid-cols-1 gap-2">
+            <Link
+              href="/tickets/new"
+              aria-current={pathname === "/tickets/new" ? "page" : undefined}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-brand-600 px-3 py-2.5 text-center text-sm font-semibold leading-5 text-white shadow-card transition-colors hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
+            >
+              <IconPlus className="h-[18px] w-[18px] shrink-0" />
+              <span>Abrir chamado</span>
+            </Link>
+            {ticketSoundEnabled && ticketSoundReady ? (
+              <button
+                type="button"
+                onClick={testTicketSound}
+                aria-label="Testar o som de chegada de chamado"
+                className="min-h-11 w-full whitespace-normal rounded-sm border border-white/20 bg-white/5 px-3 py-2 text-center text-sm font-medium leading-5 text-brand-50 transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
+              >
+                Testar som
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={toggleTicketSound}
+              aria-pressed={ticketSoundEnabled}
+              title={
+                ticketSoundEnabled && !ticketSoundReady
+                  ? "Clique para liberar o áudio neste navegador"
+                  : ticketSoundEnabled
+                    ? "Desativar aviso sonoro"
+                    : "Ativar aviso sonoro para novos chamados"
+              }
+              className="min-h-11 w-full whitespace-normal rounded-sm border border-white/20 px-3 py-2 text-center text-sm font-medium leading-5 text-brand-50 transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
+            >
+              {ticketSoundEnabled && !ticketSoundReady
+                ? "Liberar aviso sonoro"
+                : ticketSoundEnabled
+                  ? "Desativar aviso sonoro"
+                  : "Ativar aviso sonoro"}
+            </button>
+          </div>
           {NAV_GROUPS.map((group) => {
             const items = group.items.filter(isStaffOnly);
             if (items.length === 0) return null;
