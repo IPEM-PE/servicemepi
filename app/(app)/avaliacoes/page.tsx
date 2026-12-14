@@ -118,7 +118,11 @@ export default function AvaliacoesPage() {
           className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-2"
         >
           {rows.map((feedback) => (
-            <article key={feedback.id} role="listitem" className="card min-w-0 space-y-4 !p-4 sm:!p-5">
+            <article
+              key={feedback.id}
+              role="listitem"
+              className="card min-w-0 space-y-4 !p-4 sm:!p-5"
+            >
               <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <span className={feedback.is_anonymous ? "badge badge-info" : "badge badge-warn"}>
                   {feedback.is_anonymous

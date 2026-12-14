@@ -4,12 +4,18 @@ import { isLegalDepartment } from "@/lib/feedbackPrivacy";
 import { changeStatus, DomainError, recordHistory } from "@/services/ticket/ticketService";
 import type { TicketStatus } from "@/types/domain";
 
-export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: { id: string } }
+) {
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+
+  if (!user) {
+    return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
 
   const { data: ticket, error } = await supabase
     .from("tickets")
@@ -18,8 +24,13 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     )
     .eq("id", params.id)
     .single();
-  if (error || !ticket)
-    return NextResponse.json({ error: "Chamado não encontrado ou sem permissão." }, { status: 404 });
+
+  if (error || !ticket) {
+    return NextResponse.json(
+      { error: "Chamado não encontrado ou sem permissão." },
+      { status: 404 }
+    );
+  }
 
   const { data: comments } = await supabase
     .from("ticket_comments")
@@ -40,10 +51,14 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
         .eq("ticket_id", params.id)
         .maybeSingle()
     : { data: null };
+
   const feedback = feedbackResult.data;
 
   const commentsWithAuthor = (comments ?? []).map((comment: any) => {
-    const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
+    const profile = Array.isArray(comment.profiles)
+      ? comment.profiles[0]
+      : comment.profiles;
+
     return {
       ...comment,
       author_name:
@@ -53,21 +68,38 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     };
   });
 
-  return NextResponse.json({ ticket, comments: commentsWithAuthor, history, feedback });
+  return NextResponse.json({
+    ticket,
+    comments: commentsWithAuthor,
+    history,
+    feedback,
+  });
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+
+  if (!user) {
+    return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
 
   const body = await request.json();
 
   try {
     if (body.status) {
-      const ticket = await changeStatus(supabase, params.id, user.id, body.status as TicketStatus);
+      const ticket = await changeStatus(
+        supabase,
+        params.id,
+        user.id,
+        body.status as TicketStatus
+      );
+
       return NextResponse.json({ ticket });
     }
 
@@ -84,15 +116,26 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         .eq("id", params.id)
         .select("*")
         .single();
+
       if (error) throw new DomainError(error.message);
 
-      await recordHistory(supabase, params.id, user.id, "priority_changed", current?.priority ?? null, body.priority);
+      await recordHistory(
+        supabase,
+        params.id,
+        user.id,
+        "priority_changed",
+        current?.priority ?? null,
+        body.priority
+      );
+
       return NextResponse.json({ ticket });
     }
 
     return NextResponse.json({ error: "Nada para atualizar." }, { status: 400 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erro ao atualizar chamado.";
+    const message =
+      err instanceof Error ? err.message : "Erro ao atualizar o chamado.";
+
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
