@@ -69,7 +69,7 @@ export function TicketNotificationsProvider({ children }: { children: React.Reac
   }, []);
 
   const getTicketAudio = useCallback(() => {
-    const audio = ticketAudioRef.current ?? new Audio("/sounds/novo-chamado.mp3?v=20261214-1");
+    const audio = ticketAudioRef.current ?? new Audio("/sounds/novo-chamado.ogg?v=20261214-2");
     if (!ticketAudioRef.current) {
       // Troca a URL para evitar que o navegador reutilize um recurso de áudio
       // antigo que tenha ficado em cache.
