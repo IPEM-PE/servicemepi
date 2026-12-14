@@ -5,6 +5,7 @@ import Link from "next/link";
 import { StatusJourney } from "@/components/StatusJourney";
 import { PublicLogo } from "@/components/PublicLogo";
 import { SEDE_RECIFE, TICKET_BRANCH_LABELS, TICKET_BRANCHES } from "@/types/domain";
+import { isLegalDepartment } from "@/lib/feedbackPrivacy";
 
 interface Category {
   id: string;
@@ -273,6 +274,11 @@ export default function SolicitarPage() {
                 </option>
               ))}
             </select>
+            {branch === SEDE_RECIFE && isLegalDepartment(departmentName) ? (
+              <p className="mt-2 rounded-sm border border-warn/20 bg-warnSoft px-3 py-2 text-xs leading-5 text-warn">
+                A avaliação deste chamado será identificada para a equipe de atendimento.
+              </p>
+            ) : null}
           </div>
 
           <div>
