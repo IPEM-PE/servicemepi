@@ -278,3 +278,123 @@
     background-color: transparent;
   }
 }
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111827 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  .app-main {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .pdf-report {
+    color: #111827 !important;
+    font-family: Arial, sans-serif;
+    font-size: 9pt;
+  }
+
+  .pdf-report h1 {
+    margin: 0 0 4pt;
+    font-size: 18pt;
+  }
+
+  .pdf-report h2 {
+    margin: 12pt 0 5pt;
+    font-size: 12pt;
+  }
+
+  .pdf-report table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+    table-layout: fixed;
+  }
+
+  .pdf-report th,
+  .pdf-report td {
+    border: 1px solid #cbd5e1;
+    padding: 4pt;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    color: #111827 !important;
+  }
+
+  .pdf-report th {
+    background: #eaf0f7 !important;
+    font-weight: 700;
+    text-transform: none;
+  }
+
+  .pdf-report tr,
+  .pdf-ticket {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pdf-ticket {
+    margin: 10pt 0;
+    padding: 9pt;
+    border: 1px solid #cbd5e1;
+    border-radius: 4pt;
+  }
+
+  .pdf-ticket h2 {
+    margin-top: 0;
+  }
+
+  .pdf-ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5pt 10pt;
+  }
+
+  .pdf-ticket-field {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pdf-ticket-label {
+    display: block;
+    color: #475569;
+    font-size: 7.5pt;
+    font-weight: 700;
+  }
+
+  .pdf-ticket-description {
+    margin-top: 7pt;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: #111827 !important;
+    text-decoration: none !important;
+  }
+}

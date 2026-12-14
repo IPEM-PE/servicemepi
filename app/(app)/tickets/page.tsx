@@ -14,23 +14,25 @@ const STATUS_OPTIONS = [
 export default function TicketsPage() {
   return (
     <div>
-      <PageHeader
-        title="Chamados"
-        description="Acompanhe a fila de atendimento por status. Os cartões são atualizados automaticamente durante o expediente."
-        actions={
-          <Link href="/tickets/new" className="btn-primary">
-            <IconPlus className="h-4 w-4" />
-            Abrir chamado
-          </Link>
-        }
-      >
-        <Tabs
-          items={[
-            { href: "/tickets", label: "Pendentes", active: true },
-            { href: "/tickets/concluidos", label: "Encerrados" },
-          ]}
-        />
-      </PageHeader>
+      <div className="no-print">
+        <PageHeader
+          title="Chamados"
+          description="Acompanhe a fila de atendimento por status. Os cartões são atualizados automaticamente durante o expediente."
+          actions={
+            <Link href="/tickets/new" className="btn-primary">
+              <IconPlus className="h-4 w-4" />
+              Abrir chamado
+            </Link>
+          }
+        >
+          <Tabs
+            items={[
+              { href: "/tickets", label: "Pendentes", active: true },
+              { href: "/tickets/concluidos", label: "Encerrados" },
+            ]}
+          />
+        </PageHeader>
+      </div>
 
       <TicketsView
         view="pending"

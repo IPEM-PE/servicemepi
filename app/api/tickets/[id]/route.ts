@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isLegalDepartment } from "@/lib/feedbackPrivacy";
 import { changeStatus, DomainError, recordHistory } from "@/services/ticket/ticketService";
 import type { TicketStatus } from "@/types/domain";
 
@@ -32,11 +33,14 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     .eq("ticket_id", params.id)
     .order("created_at", { ascending: true });
 
-  const { data: feedback } = await supabase
-    .from("ticket_feedback")
-    .select("easy_to_use, problem_resolved, why_text, extra_text, created_at")
-    .eq("ticket_id", params.id)
-    .maybeSingle();
+  const feedbackResult = isLegalDepartment(ticket.department_name)
+    ? await supabase
+        .from("ticket_feedback")
+        .select("easy_to_use, problem_resolved, why_text, extra_text, created_at")
+        .eq("ticket_id", params.id)
+        .maybeSingle()
+    : { data: null };
+  const feedback = feedbackResult.data;
 
   const commentsWithAuthor = (comments ?? []).map((comment: any) => {
     const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
