@@ -1,4 +1,40 @@
+import Link from "next/link";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { createClient } from "@/lib/supabase/server";
+
+const HISTORY_ACTION_LABELS: Record<string, string> = {
+  created: "Chamado criado",
+  assigned: "Chamado atribuído",
+  status_changed: "Status alterado",
+  comment_added: "Comentário adicionado",
+};
+
+function formatAction(action: string) {
+  return HISTORY_ACTION_LABELS[action] ?? action.replace(/_/g, " ");
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function Count({ value }: { value: number }) {
+  return <span className="badge badge-neutral shrink-0">{value} registros</span>;
+}
+
+function EmptyState({ message }: { message: string }) {
+  return <div className="empty mx-4 my-4 px-4 py-7 sm:mx-5">{message}</div>;
+}
+
+function LoadError() {
+  return (
+    <div className="m-4 rounded-sm border border-critical/20 bg-criticalSoft p-4 text-sm leading-5 text-critical sm:m-5">
+      Não foi possível carregar estes registros. Atualize a página para tentar novamente.
+    </div>
+  );
+}
 
 export default async function AuditPage() {
   const supabase = createClient();
@@ -16,65 +52,162 @@ export default async function AuditPage() {
       .limit(100),
   ]);
 
+  const history = historyRes.data ?? [];
+  const adminLogs = adminLogRes.data ?? [];
+
   return (
-    <div className="max-w-4xl space-y-8">
-      <div>
-        <h1 className="mb-4 font-display text-2xl text-ink">Auditoria</h1>
+    <div className="w-full min-w-0 space-y-6">
+      <PageHeader
+        title="Auditoria"
+        description="Acompanhe alterações em chamados e ações administrativas recentes."
+      />
 
-        <h2 className="mb-2 text-sm font-semibold text-ink">Histórico de chamados</h2>
-        <div className="card overflow-x-auto !p-0">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
-              <tr>
-                <th className="px-4 py-2">Protocolo</th>
-                <th className="px-4 py-2">Ação</th>
-                <th className="px-4 py-2">De</th>
-                <th className="px-4 py-2">Para</th>
-                <th className="px-4 py-2">Autor</th>
-                <th className="px-4 py-2">Quando</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(historyRes.data ?? []).map((h: any) => (
-                <tr key={h.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2 font-mono text-xs">{h.tickets?.protocol}</td>
-                  <td className="px-4 py-2">{h.action}</td>
-                  <td className="px-4 py-2 text-low">{h.from_value ?? "-"}</td>
-                  <td className="px-4 py-2 text-low">{h.to_value ?? "-"}</td>
-                  <td className="px-4 py-2 text-low">{h.profiles?.full_name ?? "Sistema"}</td>
-                  <td className="px-4 py-2 text-low">{new Date(h.created_at).toLocaleString("pt-BR")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <section className="card overflow-hidden !p-0" aria-labelledby="ticket-history-heading">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <h2 id="ticket-history-heading" className="text-base font-semibold text-ink">
+              Histórico de chamados
+            </h2>
+            <p className="mt-1 text-sm text-muted">Ações realizadas nos chamados.</p>
+          </div>
+          <Count value={history.length} />
+        </header>
 
-      <div>
-        <h2 className="mb-2 text-sm font-semibold text-ink">Ações administrativas</h2>
-        <div className="card overflow-x-auto !p-0">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
-              <tr>
-                <th className="px-4 py-2">Ação</th>
-                <th className="px-4 py-2">Entidade</th>
-                <th className="px-4 py-2">Autor</th>
-                <th className="px-4 py-2">Quando</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(adminLogRes.data ?? []).map((a: any) => (
-                <tr key={a.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2">{a.action}</td>
-                  <td className="px-4 py-2 text-low">{a.entity}</td>
-                  <td className="px-4 py-2 text-low">{a.profiles?.full_name ?? "-"}</td>
-                  <td className="px-4 py-2 text-low">{new Date(a.created_at).toLocaleString("pt-BR")}</td>
-                </tr>
+        {historyRes.error ? (
+          <LoadError />
+        ) : history.length === 0 ? (
+          <EmptyState message="Ainda não há movimentações de chamados para exibir." />
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="min-w-[900px] text-sm">
+                <thead>
+                  <tr>
+                    <th scope="col">Protocolo</th>
+                    <th scope="col">Ação</th>
+                    <th scope="col">De</th>
+                    <th scope="col">Para</th>
+                    <th scope="col">Autor</th>
+                    <th scope="col">Quando</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((entry: any) => (
+                    <tr key={entry.id}>
+                      <td className="whitespace-nowrap font-mono text-xs">
+                        {entry.ticket_id ? (
+                          <Link href={`/tickets/${entry.ticket_id}`} className="text-accent underline underline-offset-2">
+                            {entry.tickets?.protocol ?? "Ver chamado"}
+                          </Link>
+                        ) : (
+                          entry.tickets?.protocol ?? "—"
+                        )}
+                      </td>
+                      <td>{formatAction(entry.action)}</td>
+                      <td className="max-w-48 break-words text-muted">{entry.from_value ?? "—"}</td>
+                      <td className="max-w-48 break-words text-muted">{entry.to_value ?? "—"}</td>
+                      <td className="max-w-48 break-words text-muted">{entry.profiles?.full_name ?? "Sistema"}</td>
+                      <td className="whitespace-nowrap text-muted">
+                        <time dateTime={entry.created_at}>{formatDate(entry.created_at)}</time>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="divide-y divide-line xl:hidden">
+              {history.map((entry: any) => (
+                <li key={entry.id} className="min-w-0 space-y-3 p-4 sm:p-5">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 text-sm font-semibold text-ink">{formatAction(entry.action)}</p>
+                    {entry.ticket_id ? (
+                      <Link
+                        href={`/tickets/${entry.ticket_id}`}
+                        className="max-w-full break-all font-mono text-xs text-accent underline underline-offset-2"
+                      >
+                        {entry.tickets?.protocol ?? "Ver chamado"}
+                      </Link>
+                    ) : null}
+                  </div>
+                  <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-xs font-medium text-muted">De</dt>
+                      <dd className="mt-0.5 break-words text-ink">{entry.from_value ?? "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs font-medium text-muted">Para</dt>
+                      <dd className="mt-0.5 break-words text-ink">{entry.to_value ?? "—"}</dd>
+                    </div>
+                  </dl>
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line pt-2 text-xs text-muted">
+                    <span className="min-w-0 break-words">{entry.profiles?.full_name ?? "Sistema"}</span>
+                    <time className="shrink-0" dateTime={entry.created_at}>{formatDate(entry.created_at)}</time>
+                  </div>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="card overflow-hidden !p-0" aria-labelledby="admin-history-heading">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <h2 id="admin-history-heading" className="text-base font-semibold text-ink">
+              Ações administrativas
+            </h2>
+            <p className="mt-1 text-sm text-muted">Alterações feitas na administração do sistema.</p>
+          </div>
+          <Count value={adminLogs.length} />
+        </header>
+
+        {adminLogRes.error ? (
+          <LoadError />
+        ) : adminLogs.length === 0 ? (
+          <EmptyState message="Ainda não há ações administrativas para exibir." />
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="min-w-[640px] text-sm">
+                <thead>
+                  <tr>
+                    <th scope="col">Ação</th>
+                    <th scope="col">Entidade</th>
+                    <th scope="col">Autor</th>
+                    <th scope="col">Quando</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {adminLogs.map((entry: any) => (
+                    <tr key={entry.id}>
+                      <td className="max-w-64 break-words">{formatAction(entry.action)}</td>
+                      <td className="max-w-64 break-words text-muted">{entry.entity ?? "—"}</td>
+                      <td className="max-w-64 break-words text-muted">{entry.profiles?.full_name ?? "—"}</td>
+                      <td className="whitespace-nowrap text-muted">
+                        <time dateTime={entry.created_at}>{formatDate(entry.created_at)}</time>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="divide-y divide-line xl:hidden">
+              {adminLogs.map((entry: any) => (
+                <li key={entry.id} className="min-w-0 space-y-2 p-4 sm:p-5">
+                  <p className="break-words text-sm font-semibold text-ink">{formatAction(entry.action)}</p>
+                  <p className="break-words text-sm text-muted">{entry.entity ?? "—"}</p>
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line pt-2 text-xs text-muted">
+                    <span className="min-w-0 break-words">{entry.profiles?.full_name ?? "—"}</span>
+                    <time className="shrink-0" dateTime={entry.created_at}>{formatDate(entry.created_at)}</time>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
     </div>
   );
 }
