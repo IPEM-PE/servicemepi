@@ -108,6 +108,11 @@ function FeedbackForm() {
           </p>
         </div>
 
+        <p className="mb-4 rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-sm leading-5 text-brand-900">
+          Avaliações de chamados do setor Jurídico serão identificadas para a equipe. As demais serão
+          exibidas sem seu nome nem a identificação do chamado. Evite incluir dados pessoais nos comentários.
+        </p>
+
         <form onSubmit={handleSubmit} className="card space-y-6">
           {!pinFromUrl && (
             <div>
