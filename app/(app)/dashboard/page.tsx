@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { STATUS_LABELS } from "@/types/domain";
+import { ServiceHealthPanel } from "@/components/ServiceHealthPanel";
 
 async function getCounts() {
   const supabase = createClient();
@@ -53,6 +54,8 @@ export default async function DashboardPage() {
   return (
     <div className="max-w-5xl">
       <h1 className="mb-6 font-display text-2xl text-ink">Painel</h1>
+
+      <ServiceHealthPanel />
 
       <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map((c) => (
