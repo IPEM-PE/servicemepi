@@ -258,9 +258,10 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
 
       {/* Sidebar: fixa/estática no desktop; gaveta deslizante no celular */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-50 flex h-screen w-64 max-w-[80vw] transform flex-col justify-between bg-brand-950 px-4 py-6 transition-transform duration-200 ease-out md:sticky md:top-0 md:z-auto md:h-screen md:max-w-none md:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`no-print fixed inset-y-0 right-0 left-auto z-50 flex h-dvh w-72 max-w-[calc(100vw-1rem)] transform flex-col justify-between overflow-hidden bg-brand-950 px-4 py-6 transition-transform duration-200 ease-out md:sticky md:top-0 md:right-auto md:left-auto md:z-auto md:h-screen md:max-w-none md:translate-x-0 ${
+          open ? "translate-x-0" : "translate-x-full"
         }`}
+        aria-label="Menu lateral"
       >
         {open ? (
           <button

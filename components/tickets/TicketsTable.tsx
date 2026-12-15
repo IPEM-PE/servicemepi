@@ -14,7 +14,7 @@ export function TicketsTable({
 }) {
   return (
     <div className="card-flush">
-      <div className="overflow-x-auto scroll-thin">
+      <div className="table-scroll scroll-thin">
         <table className="min-w-[980px]">
           <thead>
             <tr>

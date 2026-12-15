@@ -252,7 +252,7 @@ export default function UsersPage() {
         </form>
       )}
 
-      <div className="card overflow-x-auto !p-0">
+      <div className="card table-scroll scroll-thin !p-0">
         <table className="w-full min-w-[880px] text-sm">
           <thead className="border-b border-line bg-paper text-left text-xs uppercase text-low">
             <tr>

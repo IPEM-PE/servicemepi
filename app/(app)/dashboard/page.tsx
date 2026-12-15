@@ -56,11 +56,11 @@ export default async function DashboardPage() {
 
       <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map((c) => (
-          <div key={c.label} className="card">
-            <p className={`font-display text-3xl ${c.danger && c.value > 0 ? "text-critical" : "text-ink"}`}>
+          <div key={c.label} className="card min-w-0 !p-3 sm:!p-5">
+            <p className={`font-display text-2xl sm:text-3xl ${c.danger && c.value > 0 ? "text-critical" : "text-ink"}`}>
               {c.value}
             </p>
-            <p className="mt-1 text-sm text-low">{c.label}</p>
+            <p className="mt-1 break-words text-xs text-low sm:text-sm">{c.label}</p>
           </div>
         ))}
       </div>
@@ -90,7 +90,7 @@ function BarList({ data }: { data: { label: string; value: number }[] }) {
     <div className="space-y-2">
       {data.map((d) => (
         <div key={d.label} className="flex items-center gap-3">
-          <span className="w-32 shrink-0 truncate text-xs text-low">{d.label}</span>
+          <span className="w-24 shrink-0 truncate text-xs text-low sm:w-32">{d.label}</span>
           <div className="h-2 flex-1 rounded-sm bg-line">
             <div
               className="h-2 rounded-sm bg-accent"
