@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { isLegalDepartment } from "@/lib/feedbackPrivacy";
 import { changeStatus, DomainError, recordHistory } from "@/services/ticket/ticketService";
 import type { TicketStatus } from "@/types/domain";
 
@@ -44,16 +43,6 @@ export async function GET(
     .eq("ticket_id", params.id)
     .order("created_at", { ascending: true });
 
-  const feedbackResult = isLegalDepartment(ticket.department_name)
-    ? await supabase
-        .from("ticket_feedback")
-        .select("easy_to_use, problem_resolved, why_text, extra_text, created_at")
-        .eq("ticket_id", params.id)
-        .maybeSingle()
-    : { data: null };
-
-  const feedback = feedbackResult.data;
-
   const commentsWithAuthor = (comments ?? []).map((comment: any) => {
     const profile = Array.isArray(comment.profiles)
       ? comment.profiles[0]
@@ -72,7 +61,6 @@ export async function GET(
     ticket,
     comments: commentsWithAuthor,
     history,
-    feedback,
   });
 }
 

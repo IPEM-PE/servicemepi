@@ -7,7 +7,6 @@ const PUBLIC_PATHS = [
   "/api/auth",
   "/solicitar",
   "/acompanhar",
-  "/feedback",
   "/api/public",
   "/api/categories",
   "/api/departments",

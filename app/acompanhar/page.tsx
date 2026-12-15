@@ -107,16 +107,9 @@ export default function AcompanharPage() {
           <p className="text-4xl" aria-hidden="true">🎉</p>
           <h1 className="mt-3 font-display text-2xl tracking-tight text-ink">Chamado finalizado</h1>
           <p className="mt-3 text-sm text-low">
-            Obrigado por utilizar o suporte de TI. Se puder, conte se o sistema foi fácil e se o
-            problema foi resolvido. Isso nos ajuda a melhorar o Service MEPI.
+            O chamado foi concluído. Você pode abrir um novo chamado quando precisar.
           </p>
-          <Link
-            href={`/feedback?pin=${encodeURIComponent(lastQueryRef.current?.pin ?? pin)}`}
-            className="btn-primary mt-6 w-full py-3 text-base font-semibold"
-          >
-            Avaliar o atendimento
-          </Link>
-          <Link href="/solicitar" className="btn-secondary mt-3 w-full">
+          <Link href="/solicitar" className="btn-primary mt-6 w-full py-3 text-base font-semibold">
             Abrir novo chamado
           </Link>
         </div>

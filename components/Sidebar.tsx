@@ -44,7 +44,6 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard", label: "Painel", icon: IconGrid },
       { href: "/tickets", label: "Chamados", icon: IconInbox },
       { href: "/tickets/concluidos", label: "Encerrados", icon: IconCheckCircle },
-      { href: "/avaliacoes", label: "Avaliações", icon: IconHistory },
     ],
   },
   {
