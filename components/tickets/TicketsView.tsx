@@ -34,7 +34,7 @@ export function TicketsView({
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
   const [search, setSearch] = useState("");
-  const [display, setDisplay] = useState<Display>(view === "pending" ? "board" : "list");
+  const [display, setDisplay] = useState<Display>("board");
 
   const filtersRef = useRef({ status, priority, search });
   filtersRef.current = { status, priority, search };
@@ -102,7 +102,7 @@ export function TicketsView({
   return (
     <div>
       <div className="no-print toolbar-sticky mb-4">
-        <div className="relative min-w-[220px] flex-1">
+        <div className="relative min-w-0 w-full flex-1 sm:min-w-[220px]">
           <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             className="input pl-9"
@@ -115,7 +115,7 @@ export function TicketsView({
         </div>
 
         <select
-          className="select w-auto"
+          className="select w-full sm:w-auto"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           aria-label="Filtrar por status"
@@ -129,7 +129,7 @@ export function TicketsView({
         </select>
 
         <select
-          className="select w-auto"
+          className="select w-full sm:w-auto"
           value={priority}
           onChange={(e) => setPriority(e.target.value)}
           aria-label="Filtrar por prioridade"
@@ -141,7 +141,7 @@ export function TicketsView({
           <option value="BAIXA">Baixa</option>
         </select>
 
-        <div className="segmented ml-auto" role="group" aria-label="Formato de exibição">
+        <div className="segmented ml-0 sm:ml-auto" role="group" aria-label="Formato de exibição">
           <button
             type="button"
             className={`segmented-item ${display === "board" ? "segmented-item-active" : ""}`}

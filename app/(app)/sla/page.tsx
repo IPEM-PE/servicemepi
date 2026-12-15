@@ -38,9 +38,9 @@ export default function SlaPage() {
 
       <div className="space-y-3">
         {policies.map((p) => (
-          <div key={p.id} className="card flex items-center gap-4">
-            <span className="w-24 font-medium text-ink">{PRIORITY_LABELS[p.priority]}</span>
-            <label className="flex flex-1 items-center gap-2 text-sm text-low">
+          <div key={p.id} className="card flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <span className="w-full font-medium text-ink sm:w-24">{PRIORITY_LABELS[p.priority]}</span>
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-low sm:flex-row sm:items-center sm:gap-2">
               Resposta (min)
               <input
                 type="number"
@@ -53,7 +53,7 @@ export default function SlaPage() {
                 }
               />
             </label>
-            <label className="flex flex-1 items-center gap-2 text-sm text-low">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-low sm:flex-row sm:items-center sm:gap-2">
               Solução (min)
               <input
                 type="number"
@@ -66,7 +66,7 @@ export default function SlaPage() {
                 }
               />
             </label>
-            <button className="btn-secondary" disabled={busy === p.priority} onClick={() => save(p)}>
+            <button className="btn-secondary w-full sm:w-auto" disabled={busy === p.priority} onClick={() => save(p)}>
               Salvar
             </button>
           </div>

@@ -11,7 +11,7 @@ export interface TabItem {
 export function Tabs({ items, children }: { items: TabItem[]; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line">
-      <nav className="flex items-center gap-1" aria-label="Seções">
+      <nav className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto scroll-thin" aria-label="Seções">
         {items.map((item) =>
           item.active ? (
             <span key={item.href} className="tab tab-active" aria-current="page">
