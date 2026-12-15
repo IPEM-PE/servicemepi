@@ -9,9 +9,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <TicketNotificationsProvider>
-      <div className="flex min-h-screen flex-col bg-canvas md:flex-row">
+      <div className="app-shell flex min-h-screen flex-col bg-canvas md:flex-row">
         <Sidebar roles={user.roles} fullName={user.profile?.full_name ?? user.authUser.email ?? ""} />
-        <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <main className="app-main min-w-0 flex-1 overflow-x-hidden px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>
     </TicketNotificationsProvider>
   );

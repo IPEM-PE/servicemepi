@@ -14,23 +14,25 @@ const STATUS_OPTIONS = [
 export default function ConcludedTicketsPage() {
   return (
     <div>
-      <PageHeader
-        title="Chamados"
-        description="Histórico de chamados resolvidos, finalizados e cancelados."
-        actions={
-          <Link href="/tickets/new" className="btn-primary">
-            <IconPlus className="h-4 w-4" />
-            Abrir chamado
-          </Link>
-        }
-      >
-        <Tabs
-          items={[
-            { href: "/tickets", label: "Pendentes" },
-            { href: "/tickets/concluidos", label: "Encerrados", active: true },
-          ]}
-        />
-      </PageHeader>
+      <div className="no-print">
+        <PageHeader
+          title="Chamados"
+          description="Histórico de chamados resolvidos, finalizados e cancelados."
+          actions={
+            <Link href="/tickets/new" className="btn-primary">
+              <IconPlus className="h-4 w-4" />
+              Abrir chamado
+            </Link>
+          }
+        >
+          <Tabs
+            items={[
+              { href: "/tickets", label: "Pendentes" },
+              { href: "/tickets/concluidos", label: "Encerrados", active: true },
+            ]}
+          />
+        </PageHeader>
+      </div>
 
       <TicketsView
         view="done"

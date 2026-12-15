@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPollIntervalMs } from "@/lib/pollInterval";
-import { STATUS_LABELS, type TicketStatus } from "@/types/domain";
-import { IconBoard, IconDownload, IconList, IconSearch } from "@/components/icons";
+import { PRIORITY_LABELS, STATUS_LABELS, type TicketStatus } from "@/types/domain";
+import { IconBoard, IconList, IconSearch } from "@/components/icons";
+import { PdfPrintButton } from "@/components/PdfPrintButton";
 import { TicketsBoard } from "@/components/tickets/TicketsBoard";
 import { TicketsTable } from "@/components/tickets/TicketsTable";
 import type { TicketRow } from "@/components/tickets/types";
@@ -95,49 +96,12 @@ export function TicketsView({
     };
   }, [load]);
 
-  function exportXlsx() {
-    const headers = [
-      "Protocolo",
-      "Título",
-      "Solicitante",
-      "Setor",
-      "Sede",
-      "Categoria",
-      "Atendente",
-      "Prioridade",
-      "Status",
-      "Criado em",
-    ];
-
-    const escape = (value: string) => `"${String(value).replace(/"/g, '""')}"`;
-    const rows = tickets.map((t) =>
-      [
-        t.protocol,
-        t.title,
-        t.requester_name,
-        t.department_name,
-        t.branch ?? "",
-        t.categories?.name ?? "",
-        t.assigned_technician?.full_name ?? "",
-        t.priority,
-        STATUS_LABELS[t.status],
-        new Date(t.created_at).toLocaleDateString("pt-BR"),
-      ].map(escape).join(";")
-    );
-
-    const csv = "\uFEFF" + [headers.map(escape).join(";"), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `chamados-${view}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+  const reportTitle = view === "pending" ? "Chamados pendentes" : "Chamados encerrados";
+  const reportFilename = `chamados-${view}-${new Date().toISOString().slice(0, 10)}`;
 
   return (
     <div>
-      <div className="toolbar-sticky mb-4">
+      <div className="no-print toolbar-sticky mb-4">
         <div className="relative min-w-[220px] flex-1">
           <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
@@ -198,25 +162,69 @@ export function TicketsView({
           </button>
         </div>
 
-        <button
-          onClick={exportXlsx}
+        <PdfPrintButton
+          filename={reportFilename}
           disabled={tickets.length === 0}
-          className="btn-secondary"
-        >
-          <IconDownload className="h-4 w-4" />
-          Exportar Excel
-        </button>
+        />
       </div>
 
-      {display === "board" ? (
-        <TicketsBoard
-          tickets={tickets}
-          statuses={statuses}
-          emptyLabel={loading ? "Carregando..." : emptyColumnLabel}
-        />
-      ) : (
-        <TicketsTable tickets={tickets} loading={loading} emptyMessage={emptyMessage} />
-      )}
+      <div className="no-print">
+        {display === "board" ? (
+          <TicketsBoard
+            tickets={tickets}
+            statuses={statuses}
+            emptyLabel={loading ? "Carregando..." : emptyColumnLabel}
+          />
+        ) : (
+          <TicketsTable tickets={tickets} loading={loading} emptyMessage={emptyMessage} />
+        )}
+      </div>
+
+      <div className="print-only hidden pdf-report">
+        <h1>{reportTitle}</h1>
+        <p>Gerado em {new Date().toLocaleString("pt-BR")}</p>
+        <p>Total de registros incluídos: {tickets.length}</p>
+        {status || priority || search ? (
+          <p>
+            Filtros: {status ? `status ${STATUS_LABELS[status as TicketStatus] ?? status}; ` : ""}
+            {priority ? `prioridade ${PRIORITY_LABELS[priority as keyof typeof PRIORITY_LABELS] ?? priority}; ` : ""}
+            {search ? `busca “${search}”` : ""}
+          </p>
+        ) : null}
+
+        {tickets.map((ticket) => (
+          <article key={ticket.id} className="pdf-ticket">
+            <h2>{ticket.protocol} · {ticket.title}</h2>
+            <div className="pdf-ticket-grid">
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">ID do chamado</span>{ticket.id}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Status</span>{STATUS_LABELS[ticket.status]}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Prioridade</span>{PRIORITY_LABELS[ticket.priority]}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Solicitante</span>{ticket.requester_name}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Contato</span>{ticket.requester_contact ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">ID do solicitante</span>{ticket.requester_id ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Setor</span>{ticket.department_name || "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Sede</span>{ticket.branch ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Categoria</span>{ticket.categories?.name ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Subcategoria</span>{ticket.subcategories?.name ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Técnico</span>{ticket.assigned_technician?.full_name ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">ID do técnico</span>{ticket.assigned_to ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Equipe</span>{ticket.team_id ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Patrimônio</span>{ticket.asset_tag ?? "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Origem</span>{ticket.source}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">SLA violado</span>{ticket.sla_breached ? "Sim" : "Não"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Criado em</span>{new Date(ticket.created_at).toLocaleString("pt-BR")}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Atualizado em</span>{new Date(ticket.updated_at).toLocaleString("pt-BR")}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Resolvido em</span>{ticket.resolved_at ? new Date(ticket.resolved_at).toLocaleString("pt-BR") : "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Fechado em</span>{ticket.closed_at ? new Date(ticket.closed_at).toLocaleString("pt-BR") : "—"}</div>
+              <div className="pdf-ticket-field"><span className="pdf-ticket-label">Criado por</span>{ticket.created_by ?? "—"}</div>
+            </div>
+            <div className="pdf-ticket-description">
+              <span className="pdf-ticket-label">Descrição</span>
+              {ticket.description || "—"}
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   );
 }

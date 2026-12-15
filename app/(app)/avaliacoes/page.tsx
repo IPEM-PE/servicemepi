@@ -36,7 +36,7 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function SummaryCard({ label, value }: { label: string; value: number | string }) {
+function SummaryCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="card min-w-0 !p-4 sm:!p-5">
       <p className="text-sm text-muted">{label}</p>
@@ -93,7 +93,10 @@ export default function AvaliacoesPage() {
       ) : null}
 
       {error ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-critical/20 bg-criticalSoft p-4 text-sm text-critical">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-critical/20 bg-criticalSoft p-4 text-sm text-critical"
+        >
           <p>{error}</p>
           <button type="button" className="btn-secondary" onClick={() => void loadFeedback()}>
             Tentar novamente
@@ -106,16 +109,20 @@ export default function AvaliacoesPage() {
       ) : rows.length === 0 ? (
         <div className="empty px-4 py-10 sm:px-6">
           <p className="font-medium text-ink">Nenhuma avaliação ainda</p>
-          <p className="mt-1 text-sm text-muted">As respostas recebidas aparecerão aqui de forma anônima.</p>
+          <p className="mt-1 text-sm text-muted">As respostas recebidas aparecerão aqui.</p>
         </div>
       ) : (
         <div
           role="list"
-          aria-label="Avaliações sem identificação direta"
+          aria-label="Avaliações recebidas"
           className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-2"
         >
           {rows.map((feedback) => (
-            <article key={feedback.id} role="listitem" className="card min-w-0 space-y-4 !p-4 sm:!p-5">
+            <article
+              key={feedback.id}
+              role="listitem"
+              className="card min-w-0 space-y-4 !p-4 sm:!p-5"
+            >
               <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <span className={feedback.is_anonymous ? "badge badge-info" : "badge badge-warn"}>
                   {feedback.is_anonymous

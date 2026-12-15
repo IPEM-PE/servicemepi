@@ -231,7 +231,7 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
   return (
     <>
       {/* Barra superior — só no celular/tablet estreito */}
-      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/10 bg-brand-950 px-4 py-3 md:hidden">
+      <div className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/10 bg-brand-950 px-4 py-3 md:hidden">
         <div className="flex items-center gap-2.5">
           <BrandMark />
           <div className="flex items-center gap-2">
@@ -251,7 +251,7 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
       {/* Fundo escurecido atrás da gaveta, no celular */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-brand-950/50 md:hidden"
+          className="no-print fixed inset-0 z-40 bg-brand-950/50 md:hidden"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
@@ -259,7 +259,7 @@ export function Sidebar({ roles, fullName }: { roles: RoleName[]; fullName: stri
 
       {/* Sidebar: fixa/estática no desktop; gaveta deslizante no celular */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 max-w-[80vw] transform flex-col justify-between bg-brand-950 px-4 py-6 transition-transform duration-200 ease-out md:sticky md:top-0 md:z-auto md:h-screen md:max-w-none md:translate-x-0 ${
+        className={`no-print fixed inset-y-0 left-0 z-50 flex h-screen w-64 max-w-[80vw] transform flex-col justify-between bg-brand-950 px-4 py-6 transition-transform duration-200 ease-out md:sticky md:top-0 md:z-auto md:h-screen md:max-w-none md:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
