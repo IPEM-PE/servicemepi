@@ -10,6 +10,7 @@ const PUBLIC_PATHS = [
   "/api/public",
   "/api/categories",
   "/api/departments",
+  "/api/service-notices",
 ];
 
 export async function middleware(request: NextRequest) {
