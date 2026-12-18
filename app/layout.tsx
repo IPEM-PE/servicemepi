@@ -3,6 +3,7 @@ import {
   ServiceHealthMonitor,
   ServiceHealthProvider,
 } from "@/components/ServiceHealthMonitor";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,8 +22,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('service-mepi-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}})()` }} />
+      </head>
       <body className="font-body">
+        <ThemeToggle />
         <ServiceHealthProvider>
           {children}
           <ServiceHealthMonitor />
