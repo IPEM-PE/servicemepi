@@ -28,6 +28,7 @@ export default function SolicitarPage() {
   const [result, setResult] = useState<{ protocol: string; accessPin: string } | null>(null);
   const [pinCopied, setPinCopied] = useState(false);
   const [showCopiedNotice, setShowCopiedNotice] = useState(false);
+  const [serviceNotices, setServiceNotices] = useState<{ unavailable_systems: string[]; other_notices: string }>({ unavailable_systems: [], other_notices: "" });
 
   const turnstileRef = useRef<HTMLDivElement>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -44,6 +45,21 @@ export default function SolicitarPage() {
           (d.departments ?? []).filter((x: { name: string }) => x.name !== "Não informado")
         )
       );
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function loadNotices() {
+      try {
+        const response = await fetch("/api/service-notices", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active) setServiceNotices({ unavailable_systems: data.unavailable_systems ?? [], other_notices: data.other_notices ?? "" });
+      } catch { /* avisos indisponíveis não devem bloquear a abertura de chamados */ }
+    }
+    void loadNotices();
+    const interval = window.setInterval(() => void loadNotices(), 30_000);
+    return () => { active = false; window.clearInterval(interval); };
   }, []);
 
   // Carrega o widget do Cloudflare Turnstile só se o site key estiver
@@ -221,6 +237,25 @@ export default function SolicitarPage() {
             </Link>
           </p>
         </div>
+
+        {serviceNotices.unavailable_systems.length > 0 || serviceNotices.other_notices.trim() ? (
+          <section role="alert" aria-labelledby="service-notices-title" className="mb-5 rounded-lg border-2 border-red-700 bg-red-50 p-5 text-red-950 shadow-card sm:p-6">
+            <div className="flex items-start gap-3">
+              <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-700 text-2xl font-bold text-white">!</span>
+              <div className="min-w-0">
+                <h2 id="service-notices-title" className="font-display text-xl font-bold sm:text-2xl">Aviso importante sobre os serviços</h2>
+                {serviceNotices.unavailable_systems.length > 0 ? <div className="mt-3">
+                  <p className="text-base font-semibold sm:text-lg">No momento, estes serviços estão fora do ar:</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-6 text-lg font-bold sm:text-xl">{serviceNotices.unavailable_systems.map((system) => <li key={system}>{system === "Internet do IPEM" ? "Estamos sem internet no IPEM." : system}</li>)}</ul>
+                </div> : null}
+                {serviceNotices.other_notices.trim() ? <div className="mt-3 border-t border-red-300 pt-3">
+                  <p className="text-base font-semibold sm:text-lg">Outros avisos:</p>
+                  <p className="mt-1 whitespace-pre-wrap text-base leading-relaxed sm:text-lg">{serviceNotices.other_notices}</p>
+                </div> : null}
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         <form onSubmit={handleSubmit} className="card space-y-4">
           <div>

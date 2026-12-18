@@ -23,6 +23,7 @@ import {
   IconUsers,
   IconX,
   IconClock,
+  IconAlert,
 } from "@/components/icons";
 
 interface NavItem {
@@ -44,6 +45,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard", label: "Painel", icon: IconGrid },
       { href: "/tickets", label: "Chamados", icon: IconInbox },
       { href: "/tickets/concluidos", label: "Encerrados", icon: IconCheckCircle },
+      { href: "/service-notices", label: "Avisos de serviços", icon: IconAlert, roles: ["technician", "admin"] },
     ],
   },
   {
